@@ -10,7 +10,8 @@ import { QURAN, diyanetAyah } from '../data/quran.js'
 import { CITIES } from '../data/cities.js'
 import { useLang } from '../lib/i18n.js'
 import { mealsOf } from '../data/meals.js'
-import { counterVibration } from '../lib/counter-vibration.js'
+import { counterVibration, counterAmplitude } from '../lib/counter-vibration.js'
+import { vibrate } from '../lib/vibration.js'
 
 function ayahText(sura, n) {
   return (QURAN[String(sura)] ?? []).find(([m]) => m === n)?.[1] ?? ''
@@ -96,7 +97,6 @@ function chime(enabled = true) {
     })
   } catch { /* ses yoksa sessiz devam */ }
 }
-const vibrate = (p, enabled = true) => { if (!enabled) return; try { navigator.vibrate?.(p) } catch { /* yoksay */ } }
 
 const REMINDER_OPTIONS = [5, 10, 15, 20, 30, 45, 60]
 
@@ -435,7 +435,7 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
 
   const tapCounter = () => {
     if (!isCounter) return
-    vibrate(counterVibration(count, target), vibrationOn)
+    vibrate(counterVibration(count, target), vibrationOn, counterAmplitude(count, target))
     if (count + 1 >= target) chime(soundOn)
     setState((s) => {
       const c = (s.counts?.[step.id] ?? 0) + 1
