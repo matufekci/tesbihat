@@ -993,3 +993,55 @@ for (const [prayer, title, first, last, total] of [
     }
   })
 }
+
+test('provision prayer dialog traps keyboard focus and restores its opener', async ({ page }) => {
+  await ready(page)
+  await page.locator('.bottom-vakit-chips').getByRole('button', { name: 'Akşam', exact: true }).click()
+  await page.getByRole('button', { name: 'Tesbihata Başla' }).click()
+  await page.getByRole('button', { name: 'Adım listesini aç' }).click()
+  await page.getByRole('dialog', { name: 'Adım Listesi' }).getByRole('button', { name: /Vâkıa Suresi/ }).click()
+  const opener = page.locator('.quran-reading li[value="76"] button')
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: 'Rızık Duası' })
+  const close = dialog.getByRole('button', { name: 'Kapat', exact: true })
+  await expect(close).toBeFocused()
+  const last = dialog.getByRole('button', { name: 'Kapat — Vâkıa 74. ayetten devam et' })
+  await last.focus()
+  await page.keyboard.press('Tab')
+  await expect(dialog.locator('button').first()).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(last).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
+test('settings switches have 48 pixel touch targets across themes', async ({ page }) => {
+  await ready(page)
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
+  await page.locator('summary').filter({ hasText: 'Ses ve Titreşim' }).click()
+  for (const theme of ['dark', 'light', 'amoled', 'rose']) {
+    await page.locator('html').evaluate((node, value) => { node.dataset.theme = value }, theme)
+    for (const id of ['#sound-switch', '#vibration-switch']) {
+      const box = await page.locator(id).boundingBox()
+      expect(box.width, `${theme}/${id}`).toBeGreaterThanOrEqual(48)
+      expect(box.height, `${theme}/${id}`).toBeGreaterThanOrEqual(48)
+    }
+  }
+  await page.locator('#vibration-switch').click()
+  await expect(page.locator('#vibration-switch')).toHaveAttribute('aria-checked', 'false')
+})
+
+test('landscape home keeps scripture, start button and quick panel reachable by scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 320 })
+  await ready(page)
+  const action = page.getByRole('button', { name: 'Tesbihata Başla' })
+  await action.scrollIntoViewIfNeeded()
+  await expect(action).toBeInViewport()
+  await page.locator('.quick-sheet-handle').scrollIntoViewIfNeeded()
+  await page.locator('.quick-sheet-handle').click()
+  await expect(page.locator('#quick-city')).toBeVisible()
+  await page.locator('.quick-sheet-handle').click()
+  await action.click()
+  await expect(page.getByRole('button', { name: 'Adım listesini aç' })).toBeVisible()
+})

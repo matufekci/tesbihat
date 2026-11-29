@@ -317,6 +317,8 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
   const doneStarRef = useRef(null)
   const swipeStartRef = useRef(null)
   const stepListButtonRef = useRef(null)
+  const extraReturnFocusRef = useRef(null)
+  const extraCloseRef = useRef(null)
   const advancing = useRef(false)
 
   const bumpFont = (delta) => setFontScale((s) => {
@@ -406,6 +408,29 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
     const clamped = Math.max(0, Math.min(steps.length - 1, targetIdx))
     setState((s) => ({ ...s, idx: clamped, done: false }))
     closeStepList()
+  }
+
+  const openExtraWindow = (id) => {
+    extraReturnFocusRef.current = document.activeElement
+    setExtraWindow(id)
+  }
+  const closeExtraWindow = () => {
+    setExtraWindow(null)
+    window.requestAnimationFrame(() => extraReturnFocusRef.current?.focus?.())
+  }
+  useEffect(() => {
+    if (extraWindow) extraCloseRef.current?.focus()
+  }, [extraWindow])
+  const handleExtraWindowKeyDown = (event) => {
+    if (event.key === 'Escape') { event.stopPropagation(); closeExtraWindow(); return }
+    if (event.key !== 'Tab') return
+    const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      .filter((control) => control.getClientRects().length > 0)
+    if (!controls.length) return
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
   }
 
   const startSwipe = (event) => {
@@ -521,7 +546,7 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
             hotAyat={step.hotAyat}
             hotLabel={step.hotStep ? t('rizikCta') : undefined}
             highlightAyat={step.highlightAyat}
-            onHotAyat={step.hotStep ? () => setExtraWindow(step.hotStep) : undefined}
+            onHotAyat={step.hotStep ? () => openExtraWindow(step.hotStep) : undefined}
           />
         )}
         {step.latin && (Array.isArray(step.latin)
@@ -541,7 +566,7 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
         {isCounter && step.id === 'la-ilahe' && (
           <div className="target-chips in-body" role="group" aria-label={t('laTarget')}>
             {LA_ILAHE_OPTIONS.map((t) => (
-              <button key={t} className={`chip ${laTarget === t ? 'active' : ''}`} onClick={() => { setLaTarget(t); setState((s) => ({ ...s, counts: { ...s.counts, [step.id]: 0 } })) }}>{t}×</button>
+              <button key={t} className={`chip ${laTarget === t ? 'active' : ''}`} aria-pressed={laTarget === t} onClick={() => { setLaTarget(t); setState((s) => ({ ...s, counts: { ...s.counts, [step.id]: 0 } })) }}>{t}×</button>
             ))}
           </div>
         )}
@@ -581,11 +606,11 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
         const w = extraWindow === 'rizik-duasi' ? getRizikDuasi(lang) : steps.find((x) => x.id === extraWindow)
         if (!w) return null
         return (
-          <div className="extra-window" role="dialog" aria-modal="true" aria-label={w.title}>
+          <div className="extra-window" role="dialog" aria-modal="true" aria-label={w.title} onKeyDown={handleExtraWindowKeyDown}>
             <div className="extra-top">
               <button className="font-btn" onClick={() => bumpFont(-0.15)} aria-label={t('fontSmall')} title={t('fontSmall')}>A−</button>
               <button className="font-btn" onClick={() => bumpFont(0.15)} aria-label={t('fontLarge')} title={t('fontLarge')}>A+</button>
-              <button className="icon-btn" onClick={() => setExtraWindow(null)} aria-label={t('close')} title={t('close')}>
+              <button ref={extraCloseRef} className="icon-btn" onClick={closeExtraWindow} aria-label={t('close')} title={t('close')}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
               </button>
             </div>
@@ -601,7 +626,7 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
               {w.endNote && <EndNote note={w.endNote} />}
             </div>
             <div className="flow-dock">
-              <button className="done-ring" onClick={() => setExtraWindow(null)} aria-label={t('rizikContinueAria')}>
+              <button className="done-ring" onClick={closeExtraWindow} aria-label={t('rizikContinueAria')}>
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>
               </button>
             </div>

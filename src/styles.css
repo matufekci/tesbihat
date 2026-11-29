@@ -1,43 +1,4 @@
-:root {
-  --bg-0: #050f0c;
-  --bg-1: #081f18;
-  --bg-2: #0c2b23;
-  --bg-3: #123528;
-  --card: rgba(23, 54, 43, 0.55);
-  --card-solid: #10281f;
-  --line: rgba(217, 179, 108, 0.18);
-  --line-strong: rgba(217, 179, 108, 0.38);
-  --gold: #d9b36c;
-  --gold-bright: #ecc97e;
-  --gold-deep: #a87f3d;
-  --cream: #f3ead8;
-  --cream-dim: #b9b3a2;
-  --green: #2e5d4b;
-  --ok: #57c98a;
-  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  --radius: 22px;
-  --font-ar: 'Scheherazade New', 'Amiri', 'Noto Naskh Arabic', serif;
-  --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
-  --font-ui: 'Manrope', system-ui, -apple-system, sans-serif;
-}
-
-[data-theme='light'] {
-  --bg-0: #ece7d8;
-  --bg-1: #f4efe1;
-  --bg-2: #fbf7ec;
-  --bg-3: #ffffff;
-  --card: rgba(255, 255, 255, 0.85);
-  --card-solid: #ffffff;
-  --line: rgba(120, 90, 30, 0.18);
-  --line-strong: rgba(120, 90, 30, 0.35);
-  --gold: #8a6a24;
-  --gold-bright: #6f5316;
-  --gold-deep: #c9a24b;
-  --cream: #2b2a24;
-  --cream-dim: #6d675a;
-  --green: #1f4636;
-  --shadow: 0 18px 40px rgba(80, 65, 30, 0.18);
-}
+@import './styles/tokens.css';
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
@@ -1840,33 +1801,64 @@ html[dir='rtl'] .welcome-navigation .splash-continue svg { transform: scaleX(-1)
 .quick-sheet .bottom-vakit-chips .chip:not(.active) { border-color:var(--line); }
 @keyframes homeReveal { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
 @media (max-height:700px) {
-  .start-screen .start-wrap { gap:6px !important; padding-top:8px !important; }
-  .start-verse-card { padding:8px 12px; }
-  .start-verse-card .start-verse { font-size:20px; line-height:1.65; }
-  .start-verse-card .start-verse-tr { font-size:11px; line-height:1.4; }
-  .start-verse-reference { margin-top:5px; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .start-verse-card { animation:none; }
-  .start-cta, .quick-sheet .bottom-vakit-chips .chip { transition:none; }
-}
-@media (max-height:700px) {
   .start-screen .start-wrap { justify-content:flex-start !important; gap:4px !important; padding-top:5px !important; }
-  .start-verse-card .start-verse { font-size:19px; line-height:1.55; }
   .start-verse-card { padding:7px 11px; }
+  .start-verse-card .start-verse { font-size:19px; line-height:1.55; }
   .start-verse-card .start-verse-tr { font-size:11px; line-height:1.35; }
+  .start-verse-reference { margin-top:5px; }
 }
 @media (max-width:480px) { .app > .date-row { font-size:12px !important; } }
 @media (max-height:700px) and (max-width:360px) {
   .start-screen .start-wrap { padding-inline:8px !important; }
   .start-verse-card { padding-inline:8px; }
-}
-@media (max-height:700px) and (max-width:360px) {
   .app-title { padding-inline:44px !important; }
   .app-title-eyebrow { font-size:8px !important; letter-spacing:.1em !important; }
-}
-@media (max-height:700px) and (max-width:360px) {
   .start-verse-card .start-verse { font-size:18px; line-height:1.5; }
   .start-verse-card .start-verse-tr { line-height:1.3; }
+  .start-screen .start-cta { min-height:48px; }
 }
-@media (max-height:700px) and (max-width:360px) { .start-screen .start-cta { min-height:48px; } }
+@media (prefers-reduced-motion:reduce) {
+  .start-verse-card { animation:none; }
+  .start-cta, .quick-sheet .bottom-vakit-chips .chip { transition:none; }
+}
+
+/* The visible switch remains compact, while its actual touch target is 48px. */
+.switch, [data-theme='light'] .switch, [data-theme='rose'] .switch {
+  height:var(--touch-target); width:52px; border:0; background:transparent !important; box-shadow:none;
+}
+.switch::before {
+  content:''; position:absolute; left:0; right:0; top:50%; height:30px; transform:translateY(-50%);
+  border-radius:99px; border:1px solid var(--line-strong); background:rgba(255,255,255,.06);
+  box-shadow:var(--elevation-control); transition:background var(--motion-fast) ease;
+}
+.switch::after { top:calc(50% - 11px); }
+.switch[aria-checked='true']::before { background:linear-gradient(180deg, var(--gold-bright), var(--gold-deep)); border-color:transparent; }
+[data-theme='light'] .switch::before { background:rgba(57,67,54,.12); border-color:rgba(57,67,54,.24); }
+[data-theme='light'] .switch[aria-checked='true']::before { background:linear-gradient(180deg, #d9b45e, #b68d38); }
+[data-theme='rose'] .switch::before { background:#eadbdc; border-color:var(--line-strong); }
+[data-theme='rose'] .switch[aria-checked='true']::before { background:#844355; }
+/* Protect top and horizontal system insets without double-applying the bottom inset. */
+.app > .date-row { padding-top:calc(9px + env(safe-area-inset-top, 0px)) !important; }
+.app { padding-left:env(safe-area-inset-left, 0px); padding-right:env(safe-area-inset-right, 0px); }
+.flow-overlay { padding-left:max(10px, env(safe-area-inset-left, 0px)); padding-right:max(10px, env(safe-area-inset-right, 0px)); }
+@media (prefers-reduced-motion:reduce) { .switch::before { transition:none; } }
+
+/* Short landscape windows need a naturally scrolling home, not an overlapping sheet. */
+@media (max-height:500px) {
+  .start-screen { overflow-y:auto; padding-bottom:max(12px, env(safe-area-inset-bottom, 0px)); }
+  .start-screen .start-wrap, .start-screen.sheet-expanded .start-wrap {
+    flex:0 0 auto; padding:8px 12px 12px !important; justify-content:flex-start !important;
+  }
+  .start-screen .quick-sheet { position:relative; inset:auto; flex:0 0 auto; margin:0 0 8px; transform:translateY(var(--quick-sheet-y)); }
+}
+
+/* Shared reading surfaces: understated hierarchy without altering the texts. */
+.settings-group, .prayer-overview { border-radius:var(--radius-card); }
+.settings-group-summary { min-height:var(--touch-target); }
+.settings-group-content { padding-block:var(--space-1); }
+.flow-overlay .guided-body > .latin { line-height:1.8; }
+.flow-overlay .meaning-panel { line-height:1.75; }
+.flow-overlay .g-title { line-height:1.3; }
+.flow-overlay .counter-ring { transition:transform var(--motion-fast) ease; }
+.quick-sheet, .step-list-overlay { backdrop-filter:none; -webkit-backdrop-filter:none; }
+@media (prefers-reduced-motion:reduce) { .flow-overlay .counter-ring { transition:none; } }
