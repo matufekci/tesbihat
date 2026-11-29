@@ -103,6 +103,8 @@ const REMINDER_OPTIONS = [5, 10, 15, 20, 30, 45, 60]
 export default function VirdList({ now, timesData, settings, setSettings, onToggleNotif, onToast }) {
   const { t } = useLang()
   const vlabel = (id) => t('vakit' + id.charAt(0).toUpperCase() + id.slice(1))
+  const verseTranslation = t('startVerseTr')
+  const verseReference = verseTranslation.match(/\s*\(([^()]*)\)$/)
   const minuteStamp = Math.floor(nowMinutes(now))
   const detected = useMemo(() => detectVakit(timesData?.timings, minuteStamp), [timesData, minuteStamp])
   const [pinned, setPinned] = useState(null)
@@ -190,9 +192,12 @@ export default function VirdList({ now, timesData, settings, setSettings, onTogg
     <>
     <main className={`screen vird-screen start-screen${quickExpanded ? ' sheet-expanded' : ''}`}>
       <div className="start-wrap">
-        <div className="start-orn" aria-hidden="true"><span /><i>◆</i><span /></div>
-        <p className="start-verse" lang="ar" dir="rtl">{diyanetAyah(4, 103)}</p>
-        <p className="start-verse-tr">{t('startVerseTr')}</p>
+        <figure className="start-verse-card">
+          <div className="start-orn" aria-hidden="true"><span /><i>۞</i><span /></div>
+          <p className="start-verse" lang="ar" dir="rtl">{diyanetAyah(4, 103)}</p>
+          <p className="start-verse-tr">{verseReference ? verseTranslation.slice(0, verseReference.index) : verseTranslation}</p>
+          {verseReference && <figcaption className="start-verse-reference">{verseReference[1]}</figcaption>}
+        </figure>
         <div className="vakit-line" aria-label={t('vakitLineAria')}>
           <span className="vl-name">{vlabel(vakit)}</span>
         </div>

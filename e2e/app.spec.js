@@ -137,7 +137,7 @@ test('date header remains readable without overflow on compact and wide screens'
   for (const width of [320, 390, 1024]) {
     await page.setViewportSize({ width, height: 720 })
     const header = page.locator('.date-row')
-    await expect(header).toHaveCSS('font-size', '14px')
+    await expect(header).toHaveCSS('font-size', width <= 480 ? '12px' : '14px')
     const fits = await header.evaluate((element) => {
       const rect = element.getBoundingClientRect()
       return [...element.children].every((child) => {
@@ -146,6 +146,42 @@ test('date header remains readable without overflow on compact and wide screens'
       })
     })
     expect(fits).toBe(true)
+  }
+})
+
+test('home scripture card, primary action and quick sheet fit compact screens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ready(page)
+  const card = page.locator('.start-verse-card')
+  await expect(card.locator('.start-verse')).toContainText('فَاِذَا قَضَیْتُمُ')
+  await expect(card.locator('.start-verse-tr')).toContainText('Çünkü namaz')
+  await expect(card.locator('figcaption')).toHaveText('Nisâ, 4/103')
+  const boxes = await page.evaluate(() => {
+    const rect = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom } }
+    return { header: rect('.app-title'), card: rect('.start-verse-card'), action: rect('.start-cta'), sheet: rect('.quick-sheet') }
+  })
+  expect(boxes.card.top).toBeGreaterThanOrEqual(boxes.header.bottom)
+  expect(boxes.action.bottom).toBeLessThanOrEqual(boxes.sheet.top)
+  await page.locator('.quick-sheet-handle').click()
+  await expect(page.locator('.quick-sheet-handle')).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('#quick-city')).toBeVisible()
+})
+
+test('compact home action stays clear of quick settings in every language', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ready(page)
+  for (const lang of ['tr', 'en', 'de', 'fr', 'ar']) {
+    await page.evaluate((value) => localStorage.setItem('tesbihat.lang', value), lang)
+    await page.reload()
+    await expect(page.locator('.splash')).toHaveCount(0, { timeout: 15000 })
+    const geometry = await page.evaluate(() => ({
+      action: document.querySelector('.start-cta').getBoundingClientRect().bottom,
+      sheet: document.querySelector('.quick-sheet').getBoundingClientRect().top,
+      card: document.querySelector('.start-verse-card').getBoundingClientRect().top,
+      header: document.querySelector('.app-title').getBoundingClientRect().bottom,
+    }))
+    expect(geometry.card, lang).toBeGreaterThanOrEqual(geometry.header)
+    expect(geometry.action, lang).toBeLessThanOrEqual(geometry.sheet)
   }
 })
 
