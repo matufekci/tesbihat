@@ -190,9 +190,9 @@ test('rose theme can be selected, persists and is readable in the prayer flow', 
   await ready(page)
   await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
   await page.locator('summary').filter({ hasText: 'Görünüm' }).click()
-  await page.getByRole('button', { name: 'Gül Kurusu' }).click()
+  await page.getByRole('button', { name: 'Gül Kurusu', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose')
-  await expect(page.getByRole('button', { name: 'Gül Kurusu' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Gül Kurusu', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose')
   await page.getByRole('button', { name: 'Tesbihata Başla' }).click()
@@ -207,7 +207,7 @@ test('rose theme can be chosen during onboarding', async ({ page }) => {
   await prepareOnboarding(page)
   await page.goto('./')
   await enterThemeStep(page)
-  await page.getByRole('button', { name: 'Gül Kurusu' }).click()
+  await page.getByRole('button', { name: 'Gül Kurusu', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose')
   await page.getByRole('button', { name: 'Başla', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Tesbihata Başla' })).toBeVisible()
@@ -271,7 +271,7 @@ test('all theme options fit on onboarding and settings without horizontal scroll
   await page.goto('./')
   await enterThemeStep(page)
   const onboarding = page.locator('.splash-theme')
-  await expect(onboarding.getByRole('button')).toHaveCount(5)
+  await expect(onboarding.getByRole('button')).toHaveCount(6)
   const checkFits = async (group) => {
     const fits = await group.evaluate((container) => {
       const parent = container.getBoundingClientRect()
@@ -283,14 +283,14 @@ test('all theme options fit on onboarding and settings without horizontal scroll
     expect(fits).toBe(true)
   }
   await checkFits(onboarding)
-  await onboarding.getByRole('button', { name: 'Gül Kurusu' }).click()
+  await onboarding.getByRole('button', { name: 'Gül Kurusu', exact: true }).click()
   await page.getByRole('button', { name: 'Başla', exact: true }).click()
   await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
   await page.locator('summary').filter({ hasText: 'Görünüm' }).click()
   const settings = page.locator('.settings-theme-chips')
-  await expect(settings.getByRole('button')).toHaveCount(5)
+  await expect(settings.getByRole('button')).toHaveCount(6)
   await checkFits(settings)
-  await expect(settings.getByRole('button', { name: 'Gül Kurusu' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(settings.getByRole('button', { name: 'Gül Kurusu', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.locator('summary').filter({ hasText: 'Dil Seçimi' }).click()
   await page.getByRole('button', { name: /العربية/ }).click()
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
@@ -436,7 +436,7 @@ test('onboarding requests permissions once in sequence and preserves selections'
   await page.getByRole('button', { name: 'Devam et', exact: true }).click()
   expect(await page.evaluate(() => window.permissionCalls)).toEqual(['notification', 'location'])
   await page.getByRole('button', { name: 'Devam et', exact: true }).click()
-  await page.getByRole('button', { name: 'Gül Kurusu' }).click()
+  await page.getByRole('button', { name: 'Gül Kurusu', exact: true }).click()
   await page.getByRole('button', { name: 'Başla', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Tesbihata Başla' })).toBeVisible()
   const settings = await page.evaluate(() => JSON.parse(localStorage.getItem('tesbihat.settings')))
@@ -640,7 +640,7 @@ test('settings theme choices match onboarding icons, styling and two-column layo
   await page.goto('./')
   await enterThemeStep(page)
   const onboarding = page.locator('.splash-theme')
-  const labels = ['Sistem', 'Koyu', 'Açık', 'AMOLED', 'Gül Kurusu']
+  const labels = ['Sistem', 'Koyu', 'Açık', 'AMOLED', 'Gül Kurusu', 'Koyu Gül Kurusu']
   const snapshots = {}
   const styles = (group) => group.locator('button').evaluateAll((buttons) => buttons.map((button) => {
     const style = window.getComputedStyle(button)
@@ -677,7 +677,7 @@ test('settings theme choices match onboarding icons, styling and two-column layo
   await page.reload()
   await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
   await page.locator('summary').filter({ hasText: 'Görünüm' }).click()
-  await expect(settings.getByRole('button', { name: 'Gül Kurusu' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(settings.getByRole('button', { name: 'Koyu Gül Kurusu', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('new decorative icons preserve settings, compact controls and reading interactions', async ({ page }) => {
@@ -882,7 +882,7 @@ test('all themes give settings cards and quick panel visible elevation', async (
   await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
   const group = page.locator('.settings-group').filter({ hasText: 'Görünüm' })
   await group.locator('summary').click()
-  for (const theme of ['Koyu', 'Açık', 'AMOLED', 'Gül Kurusu', 'Sistem']) {
+  for (const theme of ['Koyu', 'Açık', 'AMOLED', 'Gül Kurusu', 'Koyu Gül Kurusu', 'Sistem']) {
     await group.getByRole('button', { name: theme, exact: true }).click()
     await expect(group).not.toHaveCSS('box-shadow', 'none')
     await expect(page.locator('.prayer-overview')).not.toHaveCSS('box-shadow', 'none')
@@ -1020,7 +1020,7 @@ test('settings switches have 48 pixel touch targets across themes', async ({ pag
   await ready(page)
   await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
   await page.locator('summary').filter({ hasText: 'Ses ve Titreşim' }).click()
-  for (const theme of ['dark', 'light', 'amoled', 'rose']) {
+  for (const theme of ['dark', 'light', 'amoled', 'rose', 'rose-dark']) {
     await page.locator('html').evaluate((node, value) => { node.dataset.theme = value }, theme)
     for (const id of ['#sound-switch', '#vibration-switch']) {
       const box = await page.locator(id).boundingBox()
@@ -1044,4 +1044,22 @@ test('landscape home keeps scripture, start button and quick panel reachable by 
   await page.locator('.quick-sheet-handle').click()
   await action.click()
   await expect(page.getByRole('button', { name: 'Adım listesini aç' })).toBeVisible()
+})
+
+
+test('dark dusty rose is selectable, persists and styles the prayer flow', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await prepareOnboarding(page)
+  await page.goto('./')
+  await enterThemeStep(page)
+  await page.getByRole('button', { name: 'Koyu Gül Kurusu', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose-dark')
+  await page.getByRole('button', { name: 'Başla', exact: true }).click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose-dark')
+  await page.getByRole('button', { name: 'Tesbihata Başla' }).click()
+  await expect(page.locator('.flow-overlay')).toHaveCSS('background-color', 'rgb(37, 21, 30)')
+  await expect(page.locator('.g-title')).toHaveCSS('color', 'rgb(250, 237, 240)')
+  await page.getByRole('button', { name: 'Adım listesini aç' }).click()
+  await expect(page.getByRole('dialog', { name: 'Adım Listesi' })).toBeVisible()
 })

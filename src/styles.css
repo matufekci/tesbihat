@@ -1862,3 +1862,39 @@ html[dir='rtl'] .welcome-navigation .splash-continue svg { transform: scaleX(-1)
 .flow-overlay .counter-ring { transition:transform var(--motion-fast) ease; }
 .quick-sheet, .step-list-overlay { backdrop-filter:none; -webkit-backdrop-filter:none; }
 @media (prefers-reduced-motion:reduce) { .flow-overlay .counter-ring { transition:none; } }
+
+/* Koyu gül kurusu: mürdüm yüzeyler ve yumuşak gül vurguları. */
+[data-theme='rose-dark'] {
+  --bg-0:#1c1016; --bg-1:#25151e; --bg-2:#301b25; --bg-3:#402731;
+  --card:rgba(73,43,55,.76); --card-solid:#39232d;
+  --line:rgba(233,180,192,.22); --line-strong:rgba(233,180,192,.48);
+  --gold:#edb6c2; --gold-bright:#f5c9d1; --gold-deep:#a65e73;
+  --cream:#faedf0; --cream-dim:#dcc4ca; --green:#8c5263; --ok:#a6d7ba;
+  --shadow:0 18px 50px rgba(12,4,8,.5);
+  --home-card:linear-gradient(150deg,#583643,#38222d);
+  --home-card-border:rgba(241,190,200,.3);
+  --home-card-shadow:0 12px 32px rgba(10,3,7,.3), inset 0 1px rgba(255,235,240,.08);
+}
+[data-theme='rose-dark'] body { background:#1c1016; }
+[data-theme='rose-dark'] .app { background:radial-gradient(360px 440px at 50% 45%,rgba(129,70,91,.18),transparent 75%),linear-gradient(180deg,#25151e,#301b25); }
+[data-theme='rose-dark'] .app-title { background:linear-gradient(180deg,#301b25,#25151e) !important; }
+[data-theme='rose-dark'] .flow-overlay,
+[data-theme='rose-dark'] .guided,
+[data-theme='rose-dark'] .extra-window { background:#25151e; }
+[data-theme='rose-dark'] .quick-sheet,
+[data-theme='rose-dark'] .quick-sheet-handle { background:#39232d; }
+[data-theme='rose-dark'] .quick-sheet-grabber { background:#be8595; }
+[data-theme='rose-dark'] .start-cta,
+[data-theme='rose-dark'] .btn-primary,
+[data-theme='rose-dark'] .btn-gold,
+[data-theme='rose-dark'] .splash-continue { background:linear-gradient(180deg,#f2c2cc,#d99aaa); color:#301520; }
+[data-theme='rose-dark'] .chip.active,
+[data-theme='rose-dark'] .theme-chip.active,
+[data-theme='rose-dark'] .lang-chip.active { background:#edb6c2; color:#301520; border-color:#edb6c2; }
+[data-theme='rose-dark'] .switch[aria-checked='true']::before { background:linear-gradient(180deg,#f2c2cc,#bd7c8e); }
+[data-theme='rose-dark'] .done-ring { background:radial-gradient(circle at 50% 38%,#62404c,#35202a 75%); color:#f5c9d1; border-color:var(--line-strong); }
+[data-theme='rose-dark'] .meaning-panel { background:#39232d; }
+[data-theme='rose-dark'] .step-list-item.is-current { background:#50323e; }
+[data-theme='rose-dark'] .step-list-item.is-current .step-list-num { background:#edb6c2; border-color:#edb6c2; color:#301520; }
+.splash[data-theme='rose-dark'] { background:radial-gradient(800px 600px at 50% -10%,#53303e,transparent 65%),#25151e; }
+.splash[data-theme='rose-dark'] .welcome-permissions { background:#39232d; border-color:var(--line); }

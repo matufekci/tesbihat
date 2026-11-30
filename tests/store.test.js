@@ -122,3 +122,8 @@ test('legacy global reminder delay migrates safely to each prayer and custom pre
   localStorage.setItem('tesbihat.settings', JSON.stringify({ reminders: { sabah: { enabled: 'false', delay: 123 } } }))
   assert.deepEqual(loadSettings().reminders.sabah, { enabled: true, delay: 15 })
 })
+
+test('dark dusty rose theme persists', () => {
+  assert.equal(saveSettings({ ...DEFAULT_SETTINGS, theme: 'rose-dark' }), true)
+  assert.equal(loadSettings().theme, 'rose-dark')
+})
