@@ -41,3 +41,27 @@ test('closing Fatiha includes its Latin reading for every prayer and language', 
     assert.equal(step.latin, 'Bismillâhirrahmânirrahîm. Elhamdu lillâhi rabbil âlemîn. Errahmânirrahîm. Mâliki yevmiddîn. İyyâke na’budu ve iyyâke neste’în. İhdinas sırâtal musteqîm. Sırâtallezîne en’amte aleyhim ğayril mağdûbi aleyhim ve leddâllîn.')
   }
 })
+
+test('four salawat readings and Turkish meanings follow the four unchanged Arabic lines', () => {
+  const endings = ['seyyidinâ', 'habîbinâ', 'es’adinâ', 'şefî’inâ']
+  const arabicWords = ['سَيِّدِنَا', 'حَبِيبِنَا', 'أَسْعَدِنَا', 'شَفِيعِنَا']
+  const meanings = ['Efendimiz', 'Sevgilimiz', 'en bahtiyarımız', 'Şefaatçimiz']
+  for (const prayer of NAMAZ_IDS) {
+    const step = getStepsFor(prayer, 'tr').find((item) => item.id === 'salavat')
+    assert.equal(step.type, 'read')
+    assert.equal(step.arabic.length, 4)
+    assert.equal(step.latin.length, 4)
+    assert.equal(step.meaning.length, 4)
+    for (let i = 0; i < 4; i++) {
+      assert.equal(step.arabic[i], `اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى ${arabicWords[i]} مُحَمَّدٍ وَعَلَى اٰلِهِ عَدَدَ إِنْعَامِ اللّٰهِ وَإِفْضَالِهِ`)
+      assert.equal(step.latin[i], `Allâhümme salli ve sellim ve bârik ‘alâ ${endings[i]} Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.`)
+      assert.equal(step.meaning[i], `Allah’ım! Nimetlerin ve lütufların sayısınca ${meanings[i]} Muhammed’e ve âline salât, selâm ve bereket ihsan eyle.`)
+    }
+    for (const lang of ['en', 'de', 'fr', 'ar']) {
+      const translated = getStepsFor(prayer, lang).find((item) => item.id === 'salavat')
+      assert.deepEqual(translated.arabic, step.arabic)
+      assert.deepEqual(translated.latin, step.latin)
+      assert.ok(translated.meaning)
+    }
+  }
+})

@@ -630,7 +630,9 @@ test('salawat highlights only the four changing Arabic and Latin words', async (
   await expect(arabic.locator('strong')).toHaveText(['سَيِّدِنَا', 'حَبِيبِنَا', 'أَسْعَدِنَا', 'شَفِيعِنَا'])
   await expect(latin.locator('strong')).toHaveText(['seyyidinâ', 'habîbinâ', 'es’adinâ', 'şefî’inâ'])
   for (const el of await arabic.locator('strong').all()) await expect(el).toHaveCSS('font-weight', '700')
-  await expect(latin).toHaveText('Allâhümme salli ve sellim ve bârik ‘alâ … (seyyidinâ / habîbinâ / es’adinâ / şefî’inâ) Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.')
+  await expect(latin).toHaveText(['seyyidinâ', 'habîbinâ', 'es’adinâ', 'şefî’inâ'].map((word) => `Allâhümme salli ve sellim ve bârik ‘alâ ${word} Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.`))
+  await page.getByRole('button', { name: 'Türkçe Anlamı', exact: true }).click()
+  await expect(page.locator('.meaning-panel p')).toHaveText(['Efendimiz', 'Sevgilimiz', 'en bahtiyarımız', 'Şefaatçimiz'].map((word) => `Allah’ım! Nimetlerin ve lütufların sayısınca ${word} Muhammed’e ve âline salât, selâm ve bereket ihsan eyle.`))
 })
 
 test('settings theme choices match onboarding icons, styling and two-column layout', async ({ page }) => {

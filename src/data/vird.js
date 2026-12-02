@@ -157,14 +157,24 @@ export const COMMON_STEPS = [
   },
   {
     id: 'salavat', title: 'Salâvat-ı Şerîfe', type: 'read',
-    latin: 'Allâhümme salli ve sellim ve bârik ‘alâ … (seyyidinâ / habîbinâ / es’adinâ / şefî’inâ) Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.',
+    latin: [
+      'Allâhümme salli ve sellim ve bârik ‘alâ seyyidinâ Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.',
+      'Allâhümme salli ve sellim ve bârik ‘alâ habîbinâ Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.',
+      'Allâhümme salli ve sellim ve bârik ‘alâ es’adinâ Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.',
+      'Allâhümme salli ve sellim ve bârik ‘alâ şefî’inâ Muhammedin ve ‘alâ âlihî ‘adede in’âmillâhi ve ifdâlih.',
+    ],
     arabic: [
       'اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى اٰلِهِ عَدَدَ إِنْعَامِ اللّٰهِ وَإِفْضَالِهِ',
       'اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى حَبِيبِنَا مُحَمَّدٍ وَعَلَى اٰلِهِ عَدَدَ إِنْعَامِ اللّٰهِ وَإِفْضَالِهِ',
       'اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى أَسْعَدِنَا مُحَمَّدٍ وَعَلَى اٰلِهِ عَدَدَ إِنْعَامِ اللّٰهِ وَإِفْضَالِهِ',
       'اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى شَفِيعِنَا مُحَمَّدٍ وَعَلَى اٰلِهِ عَدَدَ إِنْعَامِ اللّٰهِ وَإِفْضَالِهِ',
     ],
-    meaning: 'Allah’ın nimetleri ve lütufları sayısınca Allah’ım Peygamberimiz Muhammed’e ve âline salât, selâm ve berekât ihsan eyle: …Efendimize (seyyidinâ), Sevgilimize (habîbinâ), En bahtiyarımıza (es’adinâ), Şefaatçimize (şefî’inâ).',
+    meaning: [
+      'Allah’ım! Nimetlerin ve lütufların sayısınca Efendimiz Muhammed’e ve âline salât, selâm ve bereket ihsan eyle.',
+      'Allah’ım! Nimetlerin ve lütufların sayısınca Sevgilimiz Muhammed’e ve âline salât, selâm ve bereket ihsan eyle.',
+      'Allah’ım! Nimetlerin ve lütufların sayısınca en bahtiyarımız Muhammed’e ve âline salât, selâm ve bereket ihsan eyle.',
+      'Allah’ım! Nimetlerin ve lütufların sayısınca Şefaatçimiz Muhammed’e ve âline salât, selâm ve bereket ihsan eyle.',
+    ],
   },
   {
     id: 'salaten-tuncinâ', title: 'Salâten Tüncînâ', type: 'read',

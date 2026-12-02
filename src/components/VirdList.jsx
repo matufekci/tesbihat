@@ -550,7 +550,7 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
           />
         )}
         {step.latin && (Array.isArray(step.latin)
-          ? step.latin.map((l, i) => <p key={i} className="latin">{l}</p>)
+          ? step.latin.map((l, i) => <p key={i} className="latin">{step.id === 'salavat' ? highlightSalavat(l, SALAVAT_LATIN_WORDS) : l}</p>)
           : <p className="latin">{step.id === 'salavat' ? highlightSalavat(step.latin, SALAVAT_LATIN_WORDS) : step.latin}</p>)}
         {step.id === 'fatiha-ruh' && <p className="quran-reading-note">{t('latinReadingNote')} {t('userReadingSource')}</p>}
         {step.id === 'fatiha-ruh' && <p className="quran-reading-note">{t('qReadingNote')}</p>}
