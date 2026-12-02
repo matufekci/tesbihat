@@ -1105,7 +1105,7 @@ test('theme base text tokens have readable contrast, including system appearance
     await group.getByRole('button', { name: label, exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', resolved)
     const tokens = await page.locator('html').evaluate((node) => {
-      const css = getComputedStyle(node)
+      const css = window.getComputedStyle(node)
       return ['--bg-1', '--cream', '--cream-dim'].map((name) => css.getPropertyValue(name).trim())
     })
     const luminance = (color) => {
