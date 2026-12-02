@@ -115,3 +115,32 @@ test('location time-zone lookup works offline and handles invalid coordinates', 
   assert.equal(locationTimeZone(52.52, 13.405), 'Europe/Berlin')
   assert.equal(locationTimeZone(1000, 0), null)
 })
+
+test('offline calculation uses the device date’s daylight-saving offset', () => {
+  const prior = process.env.TZ
+  try {
+    for (const [month, day, expectedOffset] of [[0, 15, 60], [6, 15, 120]]) {
+      process.env.TZ = 'UTC'
+      const utc = offlineTimes(new Date(2026, month, day, 12), 52.52, 13.405)
+      process.env.TZ = 'Europe/Berlin'
+      const berlin = offlineTimes(new Date(2026, month, day, 12), 52.52, 13.405)
+      for (const key of ['Imsak', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
+        if (utc[key] == null) { assert.equal(berlin[key], null); continue }
+        assert.equal((minutesOf(berlin[key]) - minutesOf(utc[key]) + 1440) % 1440, expectedOffset, `${month}/${key}`)
+      }
+    }
+  } finally { if (prior === undefined) delete process.env.TZ; else process.env.TZ = prior }
+})
+
+test('polar dates return unavailable sunrise and sunset instead of fabricated times', () => {
+  const prior = process.env.TZ
+  process.env.TZ = 'Europe/Oslo'
+  try {
+    for (const date of [new Date(2026, 5, 21, 12), new Date(2026, 11, 21, 12)]) {
+      const result = offlineTimes(date, 78.22, 15.65)
+      assert.equal(result.Sunrise, null)
+      assert.equal(result.Maghrib, null)
+      assert.equal(result.Sunset, null)
+    }
+  } finally { if (prior === undefined) delete process.env.TZ; else process.env.TZ = prior }
+})

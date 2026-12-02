@@ -21,3 +21,7 @@ Testte saat dilimi Europe/Istanbul ve aşağıdaki tablolar için altı vakitte 
 - İstanbul, 21 Haziran 2026: 03:24, 05:25, 13:11, 17:11, 20:47, 22:38 — https://www.haber7.com/namaz-vakitleri/istanbul (üçüncü taraf yayımlanmış tablo; bağımsız resmî kaynak olduğu doğrulanmadı).
 
 Android JVM testleri Java hesabını aynı JS sabit örnekleriyle karşılaştırır. Bunlar az sayıda örnektir; başka mevsim, ilçe, yurtdışı, yüksek enlem, DST ve farklı veri kaynakları için kapsamlı bağımsız doğrulama hâlâ gereklidir.
+
+## Ek sınır testleri
+
+Birim testleri, Berlin koordinatlarında cihaz saat dilimi UTC ile Europe/Berlin arasında değiştiğinde kış/yaz saat farkının hesaplanan saatlere yansımasını; yüksek enlemde güneş doğuşu ve batışı hesaplanamadığında uydurma saat yerine `null` döndürülmesini kontrol eder. Bunlar astronomik hesap sonucunun yerel resmî takvime uyduğunu veya başka saat dilimindeki seçili konum için doğru zaman verildiğini kanıtlamaz. Saat dilimi değişim günleri, resmî referanslar ve Android'de eşdeğer sınır koşulları ayrıca doğrulanmalıdır.

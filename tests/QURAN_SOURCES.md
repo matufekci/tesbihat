@@ -46,3 +46,7 @@
 - Devam eden bağımsız yazılı kontrol ve açık sorular: [okunuş inceleme notları](TRANSLITERATION_REVIEW.md).
 
 - Kur’an bölümlerindeki Latin okunuşlar, kaynak metinden uyarlanarak ق için q ve ك için k gösterimiyle düzenlenmiştir; dua ve zikirlerde bu dönüşüm yapılmamıştır. [Kapsam ve sınırlar](TRANSLITERATION_REVIEW.md).
+
+## Dört salavatın okunuş ve anlamlarının düzenlenmesi
+
+Mevcut dört Arapça satır değiştirilmemiştir. `سَيِّدِنَا`, `حَبِيبِنَا`, `أَسْعَدِنَا`, `شَفِيعِنَا` hitapları için daha önce parantezli tek kalıpta gösterilen Latin okunuş, aynı sözcüklerle dört tam satıra açıldı; Türkçe anlamlar ayrı cümleler olarak hazırlanmıştır. Genel kalıbın seyyidinâ biçimi için örnek yazılı karşılaştırma: https://mektebun.wordpress.com/salavat-i-inam/ . Bu bağlantı dört varyantın tamamını, telaffuzu, tercümeyi veya kullanım haklarını bağımsız olarak doğrulamaz. Dört hitabın sesli kıraati ve `es’adinâ` karşılığının Türkçe ifade tercihi ehil okuyucu tarafından ayrıca gözden geçirilmelidir. Diğer dillerdeki anlamlar bu düzenlemede değiştirilmemiştir.

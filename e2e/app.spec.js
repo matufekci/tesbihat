@@ -1065,3 +1065,58 @@ test('dark dusty rose is selectable, persists and styles the prayer flow', async
   await page.getByRole('button', { name: 'Adım listesini aç' }).click()
   await expect(page.getByRole('dialog', { name: 'Adım Listesi' })).toBeVisible()
 })
+
+test('compact home keeps long translated scripture and controls reachable at larger text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ready(page)
+  await page.evaluate(() => localStorage.setItem('tesbihat.lang', 'fr'))
+  await page.reload()
+  await expect(page.locator('.splash')).toHaveCount(0, { timeout: 15000 })
+  await page.addStyleTag({ content: '.start-verse-tr { font-size: 18px !important; line-height: 1.6 !important; }' })
+  const verse = page.locator('.start-verse-tr')
+  const action = page.locator('.start-cta')
+  const sheet = page.locator('.quick-sheet')
+  await expect(verse).toContainText('prescription à des temps déterminés')
+  const layout = await page.evaluate(() => ({
+    action: document.querySelector('.start-cta').getBoundingClientRect().bottom,
+    sheet: document.querySelector('.quick-sheet').getBoundingClientRect().top,
+    scrollable: document.querySelector('.start-screen').scrollHeight > document.querySelector('.start-screen').clientHeight,
+  }))
+  expect(layout.action).toBeLessThanOrEqual(layout.sheet)
+  expect(layout.scrollable).toBe(true)
+  await sheet.locator('.quick-sheet-handle').click()
+  await expect(page.locator('#quick-city')).toBeVisible()
+  await action.click()
+  await expect(page.locator('.flow-overlay')).toBeVisible()
+})
+
+test('theme base text tokens have readable contrast, including system appearances', async ({ page }) => {
+  await ready(page)
+  await page.getByRole('button', { name: 'Ayarlar', exact: true }).click()
+  await page.locator('summary').filter({ hasText: 'Görünüm' }).click()
+  const group = page.locator('.settings-theme-chips')
+  const cases = [
+    ['Koyu', 'dark', 'dark'], ['Açık', 'light', 'light'], ['AMOLED', 'amoled', 'dark'],
+    ['Gül Kurusu', 'rose', 'light'], ['Koyu Gül Kurusu', 'rose-dark', 'dark'],
+    ['Sistem', 'dark', 'dark'], ['Sistem', 'light', 'light'],
+  ]
+  for (const [label, resolved, scheme] of cases) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await group.getByRole('button', { name: label, exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', resolved)
+    const tokens = await page.locator('html').evaluate((node) => {
+      const css = getComputedStyle(node)
+      return ['--bg-1', '--cream', '--cream-dim'].map((name) => css.getPropertyValue(name).trim())
+    })
+    const luminance = (color) => {
+      expect(color).toMatch(/^#[0-9a-f]{6}$/i)
+      const channels = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
+        .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+      return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
+    }
+    for (const foreground of tokens.slice(1)) {
+      const values = [luminance(foreground), luminance(tokens[0])].sort((a, b) => b - a)
+      expect((values[0] + 0.05) / (values[1] + 0.05), `${label} (${resolved}) ${foreground} / ${tokens[0]}`).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})

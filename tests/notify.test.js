@@ -19,3 +19,21 @@ test('web reminder updates and cancellation serialize without leaving timers beh
     delete globalThis.window
   }
 })
+
+test('web reminder health reports the plan, permission and cancellation', async () => {
+  const { reminderHealth } = await import('../src/lib/notify.js')
+  globalThis.window = {}
+  globalThis.Notification = { permission: 'denied' }
+  try {
+    const later = Date.now() + 120000
+    const earlier = later - 60000
+    await scheduleReminders([{ when: new Date(later), prayerId: 'ikindi' }, { when: new Date(earlier), prayerId: 'ogle' }])
+    assert.deepEqual(await reminderHealth(), { via: 'web', notificationsEnabled: false, nextAt: earlier })
+    await cancelReminders()
+    assert.deepEqual(await reminderHealth(), { via: 'web', notificationsEnabled: false, nextAt: 0 })
+  } finally {
+    await cancelReminders()
+    delete globalThis.window
+    delete globalThis.Notification
+  }
+})

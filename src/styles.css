@@ -1843,8 +1843,8 @@ html[dir='rtl'] .welcome-navigation .splash-continue svg { transform: scaleX(-1)
 .flow-overlay { padding-left:max(10px, env(safe-area-inset-left, 0px)); padding-right:max(10px, env(safe-area-inset-right, 0px)); }
 @media (prefers-reduced-motion:reduce) { .switch::before { transition:none; } }
 
-/* Short landscape windows need a naturally scrolling home, not an overlapping sheet. */
-@media (max-height:500px) {
+/* Short windows need a naturally scrolling home, not an overlapping sheet. */
+@media (max-height:700px) {
   .start-screen { overflow-y:auto; padding-bottom:max(12px, env(safe-area-inset-bottom, 0px)); }
   .start-screen .start-wrap, .start-screen.sheet-expanded .start-wrap {
     flex:0 0 auto; padding:8px 12px 12px !important; justify-content:flex-start !important;
