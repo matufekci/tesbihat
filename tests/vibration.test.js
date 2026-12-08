@@ -21,8 +21,9 @@ test('web vibration fallback respects the setting and unsupported environments',
   assert.deepEqual(calls, [45])
 })
 
-test('final three taps request progressively stronger native amplitude', () => {
-  assert.deepEqual([29, 30, 31, 32].map(count => counterAmplitude(count, 33)), [undefined, 80, 160, 255])
-  assert.deepEqual([0, 1].map(count => counterAmplitude(count, 2)), [160, 255])
-  assert.equal(counterAmplitude(0, 1), undefined)
+test('native amplitude increases toward maximum across the full counter', () => {
+  assert.equal(counterAmplitude(0, 33), 40)
+  assert.equal(counterAmplitude(32, 33), 255)
+  assert.ok(counterAmplitude(15, 33) > counterAmplitude(0, 33))
+  assert.ok(counterAmplitude(15, 33) < counterAmplitude(32, 33))
 })

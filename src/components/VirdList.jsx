@@ -464,18 +464,12 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
   }
 
   const tapCounter = () => {
-    if (!isCounter) return
+    if (!isCounter || count >= target) return
     vibrate(counterVibration(count, target), vibrationOn, counterAmplitude(count, target))
     if (count + 1 >= target) chime(soundOn)
     setState((s) => {
-      const c = (s.counts?.[step.id] ?? 0) + 1
-      const reached = c >= target
-      const next = { ...s, counts: { ...s.counts, [step.id]: c } }
-      if (reached) {
-        if (s.idx + 1 >= steps.length) return { ...next, done: true }
-        return { ...next, idx: s.idx + 1 }
-      }
-      return next
+      const c = Math.min(target, (s.counts?.[step.id] ?? 0) + 1)
+      return { ...s, counts: { ...s.counts, [step.id]: c } }
     })
   }
 
@@ -576,7 +570,7 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
             </button>
           )}
-          {isCounter ? (
+          {isCounter && count < target ? (
             <button className="counter-ring" onClick={tapCounter} aria-label={t('count')} autoFocus>
               <svg width="92" height="92" viewBox="0 0 92 92">
                 <defs>

@@ -1,19 +1,18 @@
-// Browser vibration has no amplitude control; durations distinguish the final taps.
-export function counterVibration(count, target) {
-  if (target <= 1) return count + 1 >= target ? [25, 45, 25] : 10
-  const remaining = target - count
-  if (remaining === 3) return 20
-  if (remaining === 2) return 45
-  if (remaining <= 1) return 90
-  return 10
+// The count is the value before this tap. Scale every tap over the chosen target.
+// Browsers and motors without amplitude control distinguish taps by duration.
+function progress(count, target) {
+  if (!Number.isFinite(target) || target <= 1) return 1
+  const current = Number.isFinite(count) ? Math.max(0, count) : 0
+  return Math.min(1, current / (target - 1))
 }
 
-// Android devices with amplitude control also increase motor intensity.
+export function counterVibration(count, target) {
+  if (target <= 1) return [25, 45, 25]
+  return Math.round(10 + 80 * progress(count, target))
+}
+
+// Android supports amplitudes 1–255 when the device motor provides control.
 export function counterAmplitude(count, target) {
   if (target <= 1) return undefined
-  const remaining = target - count
-  if (remaining === 3) return 80
-  if (remaining === 2) return 160
-  if (remaining <= 1) return 255
-  return undefined
+  return Math.round(40 + 215 * progress(count, target))
 }

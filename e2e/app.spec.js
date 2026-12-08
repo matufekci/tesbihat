@@ -97,7 +97,7 @@ test('counter keeps its value and disabled vibration is respected', async ({ pag
   await expect(page.getByRole('button', { name: 'Say', exact: true })).toContainText('1', { timeout: 15000 })
 })
 
-test('counter pulses increase on the last three taps and advance normally', async ({ page }) => {
+test('counter pulses increase and completion waits for confirmation', async ({ page }) => {
   await page.addInitScript(() => {
     window.vibrationPatterns = []
     Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (pattern) => { window.vibrationPatterns.push(pattern); return true } })
@@ -111,8 +111,14 @@ test('counter pulses increase on the last three taps and advance normally', asyn
   await counter.click()
   await counter.click()
   await counter.click()
+  await expect(page.getByRole('button', { name: 'Adım listesini aç' })).toContainText('1/')
+  const confirmation = page.locator('.done-ring')
+  await expect(confirmation).toBeVisible()
+  expect(await page.evaluate(() => window.vibrationPatterns)).toEqual([10, 50, 90])
+  await page.reload()
+  await expect(page.locator('.done-ring')).toBeVisible({ timeout: 15000 })
+  await page.locator('.done-ring').click()
   await expect(page.getByRole('button', { name: 'Adım listesini aç' })).toContainText('2/')
-  expect(await page.evaluate(() => window.vibrationPatterns)).toEqual([20, 45, 90])
 })
 
 test('first launch works on a compact screen and language switches to RTL', async ({ page }) => {
@@ -1119,4 +1125,29 @@ test('theme base text tokens have readable contrast, including system appearance
       expect((values[0] + 0.05) / (values[1] + 0.05), `${label} (${resolved}) ${foreground} / ${tokens[0]}`).toBeGreaterThanOrEqual(4.5)
     }
   }
+})
+
+test('33 repetitions rise gradually and remain complete until confirmation', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.vibrationPatterns = []
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: (pattern) => { window.vibrationPatterns.push(pattern); return true } })
+  })
+  await ready(page)
+  await page.getByRole('button', { name: 'Tesbihata Başla' }).click()
+  await page.getByRole('button', { name: 'Adım listesini aç' }).click()
+  await page.getByRole('dialog', { name: 'Adım Listesi' }).getByRole('button', { name: /Sübhânallâh/ }).first().click()
+  const step = await page.getByRole('button', { name: 'Adım listesini aç' }).textContent()
+  const counter = page.getByRole('button', { name: 'Say', exact: true })
+  for (let i = 0; i < 33; i++) await counter.click()
+  const pulses = await page.evaluate(() => window.vibrationPatterns)
+  expect(pulses).toHaveLength(33)
+  expect(pulses[0]).toBe(10)
+  expect(pulses[32]).toBe(90)
+  expect(pulses.every((n, i) => i === 0 || n >= pulses[i - 1])).toBe(true)
+  await expect(page.getByRole('button', { name: 'Adım listesini aç' })).toHaveText(step)
+  await expect(page.locator('.done-ring')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.done-ring')).toBeVisible({ timeout: 15000 })
+  await page.locator('.done-ring').click()
+  await expect(page.getByRole('button', { name: 'Adım listesini aç' })).not.toHaveText(step)
 })
