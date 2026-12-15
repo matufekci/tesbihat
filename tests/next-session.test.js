@@ -1,0 +1,26 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { loadSession, saveSession, parseSession, STORAGE_KEY } from '../src/next/session.js'
+
+test('preview session validates damaged state and clamps each counter', () => {
+  const s = parseSession({ prayer:'aksam', screen:'read', lang:'ar', theme:'rose', vibration:true, progress:{ aksam:{ index:9999, target:200, counts:{ tesbih:999, 'la-ilahe':999, bogus:42, hamd:-1 } } } })
+  assert.equal(s.prayer,'aksam'); assert.equal(s.screen,'read'); assert.equal(s.lang,'ar'); assert.equal(s.theme,'rose')
+  assert.equal(s.progress.aksam.counts.tesbih,33)
+  assert.equal(s.progress.aksam.counts['la-ilahe'],200)
+  assert.equal(s.progress.aksam.counts.hamd,undefined)
+  assert.equal(s.progress.aksam.counts.bogus,undefined)
+  assert.ok(s.progress.aksam.index < 100)
+  assert.deepEqual(parseSession({prayer:'bad',lang:'bad',theme:'bad',screen:'bad'}).prayer,'sabah')
+})
+
+test('preview storage remains independent and handles unavailable storage', () => {
+  const data = new Map([['tesbihat.activeVakit','do-not-touch']])
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key,value) }
+  assert.equal(saveSession({ prayer:'ogle',screen:'read',progress:{ogle:{counts:{tesbih:2},index:4}} },storage),true)
+  assert.equal(data.get('tesbihat.activeVakit'),'do-not-touch')
+  assert.ok(data.has(STORAGE_KEY))
+  assert.equal(loadSession(storage).progress.ogle.counts.tesbih,2)
+  const blocked = { getItem(){throw new Error('blocked')}, setItem(){throw new Error('blocked')} }
+  assert.equal(loadSession(blocked).prayer,'sabah')
+  assert.equal(saveSession({},blocked),false)
+})
