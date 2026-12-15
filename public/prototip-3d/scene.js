@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js'
+import { cordDeflection, cordSlope, beadVariant } from './motion.js'
 
 const canvas = document.querySelector('#scene')
 const stage = document.querySelector('#stage')
@@ -11,7 +12,7 @@ const vibrationButton = document.querySelector('#vibrate')
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 let count = 0, sound = false, vibration = false, audio, renderer, scene, camera, strand, beads = [], materialType = 'amber'
 let phase = 0, destination = 0, velocity = 0, lastTime = 0, pointerX = 0, pointerY = 0
-let frame = 0, shadowTexture
+let frame = 0, shadowTexture, threadGeometry, threadBase
 let gesture = null, suppressClick = false
 
 // A local, procedural studio environment supplies realistic soft reflections.
@@ -26,20 +27,20 @@ function studioTexture() {
   const texture = new THREE.CanvasTexture(image); texture.mapping = THREE.EquirectangularReflectionMapping; texture.colorSpace = THREE.SRGBColorSpace; return texture
 }
 // Seeded procedural maps keep both materials distinct without external images.
-function materialTexture(kind) {
+function materialTexture(kind, variant) {
   const image = document.createElement('canvas'); image.width = 256; image.height = 256
   const context = image.getContext('2d'); const data = context.createImageData(256, 256)
-  let seed = kind === 'amber' ? 7919 : 9973
+  let seed = (kind === 'amber' ? 7919 : 9973) + variant * 917
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
   for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
     const p = (y * 256 + x) * 4
     const grain = random() - .5
     if (kind === 'amber') {
-      const cloud = Math.sin(x * .047 + Math.sin(y * .042) * 1.8) * Math.sin(y * .052 + x * .018)
+      const cloud = Math.sin(x * .047 + Math.sin(y * .042 + variant) * 1.8 + variant * 1.7) * Math.sin(y * .052 + x * .018 + variant)
       const depth = Math.max(0, Math.min(1, .52 + cloud * .23 + grain * .09))
       data.data[p] = 85 + depth * 104; data.data[p + 1] = 38 + depth * 67; data.data[p + 2] = 13 + depth * 29
     } else {
-      const wave = Math.sin(y * .24 + Math.sin(x * .028) * 3) * .5 + Math.sin(y * .64 + x * .025) * .17
+      const wave = Math.sin(y * .24 + Math.sin(x * .028 + variant) * 3 + variant) * .5 + Math.sin(y * .64 + x * .025 + variant) * .17
       const depth = Math.max(0, Math.min(1, .45 + wave * .22 + grain * .12))
       data.data[p] = 34 + depth * 53; data.data[p + 1] = 24 + depth * 33; data.data[p + 2] = 17 + depth * 21
     }
@@ -58,9 +59,14 @@ function makeShadowTexture() {
   return new THREE.CanvasTexture(image)
 }
 function makeMaterials() {
+  const make = (kind, variant) => new THREE.MeshPhysicalMaterial({
+    map:materialTexture(kind,variant), color:0xffffff, metalness:kind==='amber'?.03:.01,
+    roughness:kind==='amber'?.24:.44, clearcoat:kind==='amber'?1:.5,
+    clearcoatRoughness:kind==='amber'?.12:.3, envMapIntensity:kind==='amber'?1.5:1.15
+  })
   return {
-    amber: new THREE.MeshPhysicalMaterial({map:materialTexture('amber'),color:0xffffff,metalness:.03,roughness:.24,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.5}),
-    wood: new THREE.MeshPhysicalMaterial({map:materialTexture('wood'),color:0xffffff,metalness:.01,roughness:.44,clearcoat:.5,clearcoatRoughness:.3,envMapIntensity:1.15})
+    amber:Array.from({length:3},(_,i)=>make('amber',i)),
+    wood:Array.from({length:3},(_,i)=>make('wood',i))
   }
 }
 
@@ -84,14 +90,16 @@ function initScene() {
     const rim = new THREE.DirectionalLight(0xffcc85,2.3); rim.position.set(2,3,-5);scene.add(rim)
     strand = new THREE.Group();scene.add(strand);materials = makeMaterials()
     const curvePoints=[];for(let x=-6;x<=6;x+=.25)curvePoints.push(new THREE.Vector3(x,-.075*x*x+.18,0))
-    const thread = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePoints),100,.04,8,false),new THREE.MeshStandardMaterial({color:0x94734a,roughness:.8}))
+    threadGeometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePoints),100,.04,8,false)
+    threadBase = threadGeometry.attributes.position.array.slice()
+    const thread = new THREE.Mesh(threadGeometry,new THREE.MeshStandardMaterial({color:0x94734a,roughness:.8}))
     strand.add(thread)
     const geometry = beadGeometry()
     shadowTexture=makeShadowTexture()
     const shadowMaterial=new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,opacity:.7})
     const shadowGeometry=new THREE.PlaneGeometry(1.28,1.1)
     for(let i=-6;i<=6;i++){
-      const mesh=new THREE.Mesh(geometry,materials.amber)
+      const mesh=new THREE.Mesh(geometry,materials.amber[((i%3)+3)%3])
       const shadow=new THREE.Mesh(shadowGeometry,shadowMaterial)
       strand.add(shadow,mesh);beads.push({mesh,shadow,index:i})
     }
@@ -113,11 +121,25 @@ function render(time) {
     phase += velocity*delta
     if(Math.abs(destination-phase)<.0001 && Math.abs(velocity)<.001){phase=destination;velocity=0}
   }
-  const offset=phase-Math.floor(phase)
+  const whole=Math.floor(phase), offset=phase-whole
+  // Pull the centre of the cord slightly as the strand moves. This is an
+  // illustrative deformation, not a physical rope simulation.
+  const tension=gesture?.active ? gesture.fraction : Math.min(1,Math.abs(destination-phase)*1.2)
+  const bend=(x)=>cordDeflection(x,tension)
+  const bendSlope=(x)=>cordSlope(x,tension)
+  if(threadGeometry && threadBase){
+    const positions=threadGeometry.attributes.position
+    for(let i=0;i<positions.count;i++) positions.array[i*3+1]=threadBase[i*3+1]+bend(threadBase[i*3])
+    positions.needsUpdate=true
+  }
   beads.forEach(({mesh,shadow,index})=>{
-    const x=(index-offset)*.91, y=-.075*x*x+.18
-    mesh.position.set(x,y,0);mesh.rotation.set(0,phase*.26+index*.19,Math.PI/2+Math.atan(-.15*x))
-    shadow.position.set(x+.10,y-.13,-.55);shadow.rotation.z=Math.atan(-.15*x)
+    const x=(index-offset)*.91, y=-.075*x*x+.18+bend(x)
+    const slope=-.15*x+bendSlope(x)
+    const variant=beadVariant(index,whole)
+    const chosen=materials[materialType][variant]
+    if(mesh.material!==chosen)mesh.material=chosen
+    mesh.position.set(x,y,0);mesh.rotation.set(0,phase*.26+index*.19,Math.PI/2+Math.atan(slope))
+    shadow.position.set(x+.10,y-.13,-.55);shadow.rotation.z=Math.atan(slope)
   })
   strand.rotation.y+=(pointerX*.08-strand.rotation.y)*.12;strand.rotation.x+=(pointerY*.045-strand.rotation.x)*.12
   renderer.render(scene,camera)
@@ -169,7 +191,7 @@ tap.addEventListener('pointerup', event => {
 })
 tap.addEventListener('pointercancel',()=>{gesture=null;destination=count;invalidate()})
 tap.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;invalidate()})
-document.querySelectorAll('.material').forEach(button=>button.addEventListener('click',()=>{materialType=button.dataset.material;document.querySelectorAll('.material').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(materials)beads.forEach(({mesh})=>{mesh.material=materials[materialType]});invalidate();status.textContent=materialType==='amber'?'Kehribar malzeme seçildi.':'Abanoz malzeme seçildi.'}))
+document.querySelectorAll('.material').forEach(button=>button.addEventListener('click',()=>{materialType=button.dataset.material;document.querySelectorAll('.material').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));invalidate();status.textContent=materialType==='amber'?'Kehribar malzeme seçildi.':'Abanoz malzeme seçildi.'}))
 soundButton.addEventListener('click',()=>{sound=!sound;soundButton.setAttribute('aria-pressed',String(sound));soundButton.textContent=sound?'♪  Ses açık':'♪  Ses kapalı';if(sound)tone()})
 vibrationButton.addEventListener('click',()=>{if(typeof navigator.vibrate!=='function'){status.textContent='Bu tarayıcı titreşimi desteklemiyor; Android uygulamasında ayrıca denenmeli.';return}vibration=!vibration;vibrationButton.setAttribute('aria-pressed',String(vibration));vibrationButton.textContent=vibration?'◌  Titreşim açık':'◌  Titreşim kapalı';if(vibration)navigator.vibrate(20)})
 document.querySelector('#reset').addEventListener('click',()=>{count=0;destination=0;invalidate();update();status.textContent='Demo sayacı sıfırlandı.';tap.focus()})

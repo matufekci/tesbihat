@@ -1229,3 +1229,17 @@ test('3D concept respects reduced motion and stays usable on compact screens', a
   expect(fits).toBe(true)
   expect(errors).toEqual([])
 })
+
+test('changing the 3D material does not alter the demo count', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./prototip-3d/')
+  const bead = page.locator('#tap')
+  await bead.click()
+  await bead.click()
+  await page.getByRole('button', { name: /Abanoz/ }).click()
+  await expect(page.locator('#count')).toHaveText('2')
+  await page.getByRole('button', { name: /Kehribar/ }).click()
+  await expect(page.locator('#count')).toHaveText('2')
+  await bead.click()
+  await expect(page.locator('#count')).toHaveText('3')
+})
