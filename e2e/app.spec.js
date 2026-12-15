@@ -332,7 +332,7 @@ test('counter and check rings have matching size and stroke', async ({ page }) =
   await page.locator('.bottom-vakit-chips').getByRole('button', { name: 'Akşam', exact: true }).click()
   await page.getByRole('button', { name: 'Tesbihata Başla' }).click()
   const counter = page.locator('.counter-ring')
-  const counterBox = await counter.boundingBox()
+  const counterBox = await counter.locator('svg').boundingBox()
   const geometry = await counter.locator('.ring-bg').evaluate((circle) => ({
     radius: Number(circle.getAttribute('r')),
     strokeWidth: Number(circle.getAttribute('stroke-width')),
@@ -1296,4 +1296,50 @@ test('3D completion requires one confirmation and reset enables a new round', as
   await expect(bead).toBeEnabled()
   for (let i = 0; i < 33; i++) await bead.click()
   await expect(confirm).toBeEnabled()
+})
+
+test('3D main counter stays compact, counts once per gesture, and resumes', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.setViewportSize({ width: 320, height: 640 })
+  await ready(page)
+  await page.locator('.bottom-vakit-chips').getByRole('button', { name: 'Sabah', exact: true }).click()
+  await page.getByRole('button', { name: 'Tesbihata Başla' }).click()
+  const counter = page.locator('.bead-counter')
+  await expect(counter).toBeVisible()
+  await expect(counter.locator('canvas')).toHaveAttribute('data-scene', /ready|unavailable/, { timeout: 20000 })
+  const box = await counter.boundingBox()
+  expect(box.height).toBe(92)
+  expect(box.width).toBeLessThanOrEqual(160)
+  await counter.click()
+  await expect(counter.locator('.counter-num b')).toHaveText('1')
+  const x=box.x+box.width*.72, y=box.y+box.height/2
+  await page.mouse.move(x,y); await page.mouse.down()
+  await page.mouse.move(x-50,y,{steps:5}); await page.mouse.up()
+  await expect(counter.locator('.counter-num b')).toHaveText('2')
+  await page.mouse.move(box.x+30,y); await page.mouse.down()
+  await page.mouse.move(box.x+80,y,{steps:5}); await page.mouse.up()
+  await expect(counter.locator('.counter-num b')).toHaveText('2')
+  await page.reload()
+  await expect(page.locator('.counter-num b')).toHaveText('2', { timeout:15000 })
+  await page.getByRole('button', { name:'Adım listesini aç' }).click()
+  await page.getByRole('dialog', { name:'Adım Listesi' }).getByRole('button', { name:/Yâsîn Suresi/ }).click()
+  await expect(page.locator('.quran-text')).toBeVisible()
+  await expect(page.locator('.bead-scene')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('main counter works if 3D renderer cannot load', async ({ page }) => {
+  await page.route('**/prototip-3d/vendor/three.module.min.js', route => route.abort())
+  await ready(page)
+  await page.getByRole('button', { name:'Tesbihata Başla' }).click()
+  await expect(page.locator('.bead-scene')).toHaveAttribute('data-scene','unavailable')
+  await page.locator('.bead-counter').click()
+  await expect(page.locator('.counter-num b')).toHaveText('1')
+})
+
+test('offline shell includes the 3D renderer without caching the demo', async ({ page }) => {
+  const sw = await (await page.request.get('./sw.js')).text()
+  expect(sw).toContain('./prototip-3d/vendor/three.module.min.js')
+  expect(sw).not.toContain('./prototip-3d/scene.js')
 })

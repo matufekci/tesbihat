@@ -6,6 +6,7 @@ import QuranBlock from './QuranBlock.jsx'
 import CompletionCelebration from './CompletionCelebration.jsx'
 import MeaningDisclosure from './MeaningDisclosure.jsx'
 import AppIcon from './AppIcon.jsx'
+import BeadScene from './BeadScene.jsx'
 import { QURAN, diyanetAyah } from '../data/quran.js'
 import { CITIES } from '../data/cities.js'
 import { useLang } from '../lib/i18n.js'
@@ -320,6 +321,8 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
   const extraReturnFocusRef = useRef(null)
   const extraCloseRef = useRef(null)
   const advancing = useRef(false)
+  const beadGesture = useRef(null)
+  const suppressBeadClick = useRef(false)
 
   const bumpFont = (delta) => setFontScale((s) => {
     const next = Math.min(1.6, Math.max(0.75, Math.round((s + delta) * 20) / 20))
@@ -473,6 +476,38 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
     })
   }
 
+  const startBeadGesture = (event) => {
+    if (!event.isPrimary || event.button !== 0 || beadGesture.current) return
+    beadGesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false }
+  }
+  const moveBeadGesture = (event) => {
+    const gesture = beadGesture.current
+    if (!gesture || gesture.id !== event.pointerId) return
+    const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y
+    if (!gesture.dragged && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      gesture.dragged = true
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    if (gesture.dragged) event.preventDefault()
+  }
+  const finishBeadGesture = (event) => {
+    const gesture = beadGesture.current
+    if (!gesture || gesture.id !== event.pointerId) return
+    beadGesture.current = null
+    if (!gesture.dragged) return
+    suppressBeadClick.current = true
+    if (event.clientX - gesture.x <= -30) tapCounter()
+    window.setTimeout(() => { suppressBeadClick.current = false }, 400)
+  }
+  const cancelBeadGesture = (event) => {
+    if (beadGesture.current?.id === event.pointerId) beadGesture.current = null
+  }
+  const clickBead = (event) => {
+    if (suppressBeadClick.current && event.detail !== 0) { suppressBeadClick.current = false; return }
+    suppressBeadClick.current = false
+    tapCounter()
+  }
+
   const reset = () => {
     resetVakitProgress(vakit)
     setState({ idx: 0, counts: {}, done: false })
@@ -571,7 +606,10 @@ function VirdFlow({ vakit, initialProgress, initialTarget, dayKey, settings, onC
             </button>
           )}
           {isCounter && count < target ? (
-            <button className="counter-ring" onClick={tapCounter} aria-label={t('count')} autoFocus>
+            <button className="counter-ring bead-counter" onClick={clickBead} onPointerDown={startBeadGesture}
+              onPointerMove={moveBeadGesture} onPointerUp={finishBeadGesture} onPointerCancel={cancelBeadGesture}
+              onLostPointerCapture={cancelBeadGesture} aria-label={t('count')} autoFocus>
+              <BeadScene count={count} />
               <svg width="92" height="92" viewBox="0 0 92 92">
                 <defs>
                   <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
