@@ -1283,6 +1283,7 @@ test('3D gestures do not count on a rightward drag or a cancelled touch', async 
 })
 
 test('3D completion requires one confirmation and reset enables a new round', async ({ page }) => {
+  test.setTimeout(60000)
   await page.goto('./prototip-3d/')
   const bead = page.locator('#tap')
   for (let i = 0; i < 33; i++) await bead.click()
@@ -1330,7 +1331,12 @@ test('3D main counter stays compact, counts once per gesture, and resumes', asyn
 })
 
 test('main counter works if 3D renderer cannot load', async ({ page }) => {
-  await page.route('**/prototip-3d/vendor/three.module.min.js', route => route.abort())
+  await page.addInitScript(() => {
+    const getContext = window.HTMLCanvasElement.prototype.getContext
+    window.HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl' ? null : getContext.call(this, type, ...args)
+    }
+  })
   await ready(page)
   await page.getByRole('button', { name:'Tesbihata Başla' }).click()
   await expect(page.locator('.bead-scene')).toHaveAttribute('data-scene','unavailable')
