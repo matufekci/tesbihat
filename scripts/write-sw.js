@@ -14,7 +14,7 @@ function visit(dir) {
     else if (entry.isFile()) {
       const relative = path.relative(dist, file).split(path.sep).join('/')
       // The design studio is an isolated online preview, not part of the app shell.
-      if (relative.startsWith('tasarim-atolyesi/')) continue
+      if (relative.startsWith('tasarim-atolyesi/') || relative.startsWith('yeni-tasarim/') || /^assets\/(redesign|night|daylight|rose)-/.test(relative)) continue
       hash.update(relative).update('\0').update(readFileSync(file))
       // Cache the locally vendored renderer used by the main counter; the demo remains online-only.
       if (relative !== 'sw.js' && (!relative.startsWith('prototip-3d/') || relative === 'prototip-3d/vendor/three.module.min.js')) assets.push(`./${relative}`)

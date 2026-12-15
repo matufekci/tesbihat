@@ -1405,3 +1405,42 @@ test('design studio bead drag follows pointer and counts only committed left pul
   await bead.focus(); await page.keyboard.press('Enter')
   await expect(page.locator('#count')).toHaveText('2')
 })
+
+test('new interface has independent themes and full prayer step navigation', async ({ page }) => {
+  const errors=[]
+  page.on('pageerror', error=>errors.push(error.message))
+  await page.setViewportSize({width:320,height:700})
+  await page.addInitScript(()=>localStorage.setItem('tesbihat.activeVakit','next-isolation-sentinel'))
+  await page.goto('./yeni-tasarim/')
+  await expect(page.getByText(/Sayaçlar kaydedilmez/)).toBeVisible()
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  for (const [label,skin] of [['Koyu','dark'],['Açık','light'],['AMOLED','amoled'],['Gül Kurusu','rose'],['Koyu Gül Kurusu','rose-dark']]) {
+    const theme=page.getByRole('button',{name:label,exact:true})
+    await theme.click();await expect(theme).toHaveAttribute('aria-pressed','true');await expect(page.locator('.nx')).toHaveAttribute('data-skin',skin)
+  }
+  await page.getByRole('button',{name:'Sistem',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Sistem',exact:true})).toHaveAttribute('aria-pressed','true')
+  await page.getByRole('button',{name:'Geri',exact:false}).first().click()
+  await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+  await expect(page.locator('.nx-paper h1')).toHaveText('İstiğfar')
+  await page.locator('.nx-beads').click()
+  await expect(page.locator('.nx-number b')).toHaveText('1')
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  await page.getByRole('navigation',{name:'Adım Listesi'}).getByRole('button',{name:/Yâsîn/}).click()
+  await expect(page.locator('.nx-paper h1')).toContainText('Yâsîn')
+  await expect(page.locator('.nx-arabic')).toBeVisible()
+  await expect(page.locator('.nx-beads')).toHaveCount(0)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true)
+  expect(await page.evaluate(()=>localStorage.getItem('tesbihat.activeVakit'))).toBe('next-isolation-sentinel')
+  expect(errors).toEqual([])
+})
+
+test('new interface supports language direction without changing main app preferences', async ({ page }) => {
+  await page.addInitScript(()=>localStorage.setItem('tesbihat.lang','fr'))
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  await page.getByRole('button',{name:'العربية',exact:true}).click()
+  await expect(page.locator('html')).toHaveAttribute('dir','rtl')
+  await expect(page.getByRole('button',{name:'العربية',exact:true})).toHaveAttribute('aria-pressed','true')
+  expect(await page.evaluate(()=>localStorage.getItem('tesbihat.lang'))).toBe('fr')
+})

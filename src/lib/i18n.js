@@ -798,6 +798,14 @@ export function LanguageProvider({ children }) {
   return React.createElement(LangContext.Provider, { value: { lang, setLang, t } }, children)
 }
 
+// Stateless lookup for isolated interfaces; does not read or write user preferences.
+export function translateFor(lang, key, vars) {
+  const dict = UI[lang] ?? UI.tr
+  let value = dict[key] ?? UI.tr[key] ?? key
+  if (vars) for (const k of Object.keys(vars)) value = value.split(`{${k}}`).join(String(vars[k]))
+  return value
+}
+
 export function useLang() {
   return useContext(LangContext)
 }
