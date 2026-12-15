@@ -1311,7 +1311,9 @@ test('3D main counter stays compact, counts once per gesture, and resumes', asyn
   await expect(counter.locator('canvas')).toHaveAttribute('data-scene', /ready|unavailable/, { timeout: 20000 })
   const box = await counter.boundingBox()
   expect(box.height).toBe(92)
-  expect(box.width).toBeLessThanOrEqual(160)
+  expect(box.width).toBeGreaterThan(160)
+  expect(box.width).toBeLessThanOrEqual(220)
+  await expect(counter.locator('.counter-num')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await counter.click()
   await expect(counter.locator('.counter-num b')).toHaveText('1')
   const x=box.x+box.width*.72, y=box.y+box.height/2

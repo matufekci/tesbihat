@@ -1900,9 +1900,9 @@ html[dir='rtl'] .welcome-navigation .splash-continue svg { transform: scaleX(-1)
 .splash[data-theme='rose-dark'] .welcome-permissions { background:#39232d; border-color:var(--line); }
 
 /* The 3D counter keeps the same height as the previous dock, including on long readings. */
-.flow-dock-float .bead-counter { width:160px; height:92px; flex:0 0 160px; overflow:hidden; border-radius:46px; touch-action:pan-y; isolation:isolate; }
+.flow-dock-float .bead-counter { width:min(220px, calc(100vw - 110px)); height:92px; flex:0 0 min(220px, calc(100vw - 110px)); overflow:hidden; border-radius:46px; touch-action:pan-y; isolation:isolate; }
 .bead-scene { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .bead-counter > svg { position:relative; z-index:1; width:92px; height:92px; flex:0 0 92px; filter:drop-shadow(0 1px 2px #000a); }
-.bead-counter .counter-num { z-index:2; inset:19px 51px; border-radius:50%; background:rgba(12,15,12,.88); }
-.bead-counter .counter-num b { color:#fff1cb; text-shadow:0 1px 2px #000; }
-.bead-counter .counter-num span { color:#f2dfbc; letter-spacing:.04em; }
+.bead-counter .counter-num { z-index:2; inset:0; background:transparent; pointer-events:none; }
+.bead-counter .counter-num b { color:#fff1cb; text-shadow:0 1px 2px #000, 0 0 5px #000, 0 0 2px #000; }
+.bead-counter .counter-num span { color:#fff1d4; letter-spacing:.04em; text-shadow:0 1px 2px #000, 0 0 5px #000; }
