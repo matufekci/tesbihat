@@ -1210,3 +1210,22 @@ test('3D concept drag advances once, short drags cancel, and keyboard activation
   await page.keyboard.press('Enter')
   await expect(page.locator('#count')).toHaveText('2')
 })
+
+test('3D concept respects reduced motion and stays usable on compact screens', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./prototip-3d/')
+  const tap = page.locator('#tap')
+  await expect(tap).toBeVisible()
+  await tap.click()
+  await expect(page.locator('#count')).toHaveText('1')
+  await page.getByRole('button', { name: /Abanoz/ }).click()
+  await expect(page.getByRole('button', { name: /Abanoz/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: /Sıfırla/ }).click()
+  await expect(page.locator('#count')).toHaveText('0')
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+  expect(fits).toBe(true)
+  expect(errors).toEqual([])
+})

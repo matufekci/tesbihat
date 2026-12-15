@@ -10,7 +10,8 @@ const soundButton = document.querySelector('#sound')
 const vibrationButton = document.querySelector('#vibrate')
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 let count = 0, sound = false, vibration = false, audio, renderer, scene, camera, strand, beads = [], materialType = 'amber'
-let phase = 0, destination = 0, lastTime = 0, pointerX = 0, pointerY = 0
+let phase = 0, destination = 0, velocity = 0, lastTime = 0, pointerX = 0, pointerY = 0
+let frame = 0, shadowTexture
 let gesture = null, suppressClick = false
 
 // A local, procedural studio environment supplies realistic soft reflections.
@@ -48,6 +49,14 @@ function materialTexture(kind) {
   const texture = new THREE.CanvasTexture(image); texture.colorSpace = THREE.SRGBColorSpace
   return texture
 }
+// A soft contact shadow behind each bead gives separation from the background.
+function makeShadowTexture() {
+  const image=document.createElement('canvas');image.width=128;image.height=128
+  const ctx=image.getContext('2d');const g=ctx.createRadialGradient(64,64,4,64,64,64)
+  g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.45,'rgba(0,0,0,.30)');g.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=g;ctx.fillRect(0,0,128,128)
+  return new THREE.CanvasTexture(image)
+}
 function makeMaterials() {
   return {
     amber: new THREE.MeshPhysicalMaterial({map:materialTexture('amber'),color:0xffffff,metalness:.03,roughness:.24,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.5}),
@@ -78,26 +87,51 @@ function initScene() {
     const thread = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePoints),100,.04,8,false),new THREE.MeshStandardMaterial({color:0x94734a,roughness:.8}))
     strand.add(thread)
     const geometry = beadGeometry()
-    for(let i=-6;i<=6;i++){const mesh=new THREE.Mesh(geometry,materials.amber);strand.add(mesh);beads.push({mesh,index:i})}
-    resize();window.addEventListener('resize',resize);render(0)
+    shadowTexture=makeShadowTexture()
+    const shadowMaterial=new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,opacity:.7})
+    const shadowGeometry=new THREE.PlaneGeometry(1.28,1.1)
+    for(let i=-6;i<=6;i++){
+      const mesh=new THREE.Mesh(geometry,materials.amber)
+      const shadow=new THREE.Mesh(shadowGeometry,shadowMaterial)
+      strand.add(shadow,mesh);beads.push({mesh,shadow,index:i})
+    }
+    resize();window.addEventListener('resize',resize);invalidate()
   } catch { document.querySelector('#fallback').hidden=false; document.querySelector('.stage-label').hidden=true; status.textContent='3D desteklenmiyor; sayaç çalışmaya devam eder.' }
 }
-function resize(){if(!renderer)return;const width=stage.clientWidth,height=stage.clientHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.position.z=width/height<1.05?14:12;camera.updateProjectionMatrix()}
-function render(time) {
-  if(!renderer)return
-  const delta=Math.min(.05,(time-lastTime)/1000 || .016);lastTime=time
-  phase += (destination-phase)*(reduced.matches?1:1-Math.exp(-delta*9))
-  const offset=phase-Math.floor(phase)
-  beads.forEach(({mesh,index})=>{const x=(index-offset)*.91;mesh.position.set(x,-.075*x*x+.18,0);mesh.rotation.set(0,phase*.26+index*.19,Math.PI/2+Math.atan(-.15*x))})
-  strand.rotation.y+=(pointerX*.08-strand.rotation.y)*.045;strand.rotation.x+=(pointerY*.045-strand.rotation.x)*.045
-  renderer.render(scene,camera);if(!document.hidden)window.requestAnimationFrame(render)
+function invalidate(){
+  if(renderer && !document.hidden && !frame){lastTime=0;frame=window.requestAnimationFrame(render)}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderer){lastTime=0;window.requestAnimationFrame(render)}})
+function resize(){if(!renderer)return;const width=stage.clientWidth,height=stage.clientHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.position.z=width/height<1.05?14:12;camera.updateProjectionMatrix();invalidate()}
+function render(time) {
+  frame=0
+  if(!renderer || document.hidden)return
+  const delta=Math.min(.035,(time-lastTime)/1000 || .016);lastTime=time
+  if(reduced.matches){phase=destination;velocity=0}
+  else {
+    velocity += (destination-phase)*80*delta
+    velocity *= Math.exp(-15*delta)
+    phase += velocity*delta
+    if(Math.abs(destination-phase)<.0001 && Math.abs(velocity)<.001){phase=destination;velocity=0}
+  }
+  const offset=phase-Math.floor(phase)
+  beads.forEach(({mesh,shadow,index})=>{
+    const x=(index-offset)*.91, y=-.075*x*x+.18
+    mesh.position.set(x,y,0);mesh.rotation.set(0,phase*.26+index*.19,Math.PI/2+Math.atan(-.15*x))
+    shadow.position.set(x+.10,y-.13,-.55);shadow.rotation.z=Math.atan(-.15*x)
+  })
+  strand.rotation.y+=(pointerX*.08-strand.rotation.y)*.12;strand.rotation.x+=(pointerY*.045-strand.rotation.x)*.12
+  renderer.render(scene,camera)
+  const moving=velocity!==0 || Math.abs(destination-phase)>.0001 || Math.abs(pointerX*.08-strand.rotation.y)>.0001 || Math.abs(pointerY*.045-strand.rotation.x)>.0001
+  if(moving)frame=window.requestAnimationFrame(render)
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate()})
+reduced.addEventListener?.('change',invalidate)
+
 function tone(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;audio ||= new Audio();if(audio.state==='suspended')audio.resume();const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(materialType==='wood'?490:730,t);osc.frequency.exponentialRampToValueAtTime(materialType==='wood'?260:340,t+.065);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.065,t+.004);gain.gain.exponentialRampToValueAtTime(.0001,t+.095);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.1)}catch{status.textContent='Bu cihazda ses kullanılamıyor.'}}
 function update(){countNode.textContent=count;tap.disabled=count>=33;tap.setAttribute('aria-label',`Tesbih tanesini çek, ${count} / 33`);confirm.hidden=count<33;document.querySelector('#hint').textContent=count>=33?'TEKRAR TAMAMLANDI':'DOKUNUN VEYA TANEYİ SOLA ÇEKİN'}
 function advance() {
   if(count>=33)return
-  count++;destination=count
+  count++;destination=count;invalidate()
   if(sound)tone()
   if(vibration&&navigator.vibrate)navigator.vibrate(Math.round(10+80*(count-1)/32))
   update()
@@ -117,28 +151,28 @@ tap.addEventListener('pointermove', event => {
     if(!gesture.active && dx < -12 && Math.abs(dx)>Math.abs(dy)*1.3){gesture.active=true;tap.setPointerCapture(event.pointerId)}
     if(gesture.active){
       gesture.fraction=Math.min(1,Math.max(0,-dx/Math.max(90,stage.clientWidth*.4)))
-      destination=count+gesture.fraction
+      destination=count+gesture.fraction;invalidate()
       event.preventDefault();return
     }
   }
   if(reduced.matches||event.pointerType==='touch')return
-  const r=stage.getBoundingClientRect();pointerX=(event.clientX-r.left)/r.width-.5;pointerY=(event.clientY-r.top)/r.height-.5
+  const r=stage.getBoundingClientRect();pointerX=(event.clientX-r.left)/r.width-.5;pointerY=(event.clientY-r.top)/r.height-.5;invalidate()
 })
 tap.addEventListener('pointerup', event => {
   if(!gesture || gesture.id!==event.pointerId)return
   const finished=gesture;gesture=null
   if(finished.active){
     suppressClick=true
-    if(finished.fraction>=.3)advance();else destination=count
+    if(finished.fraction>=.3)advance();else {destination=count;invalidate()}
     window.setTimeout(()=>{suppressClick=false},400)
   }
 })
-tap.addEventListener('pointercancel',()=>{gesture=null;destination=count})
-tap.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0})
-document.querySelectorAll('.material').forEach(button=>button.addEventListener('click',()=>{materialType=button.dataset.material;document.querySelectorAll('.material').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(materials)beads.forEach(({mesh})=>{mesh.material=materials[materialType]});status.textContent=materialType==='amber'?'Kehribar malzeme seçildi.':'Abanoz malzeme seçildi.'}))
+tap.addEventListener('pointercancel',()=>{gesture=null;destination=count;invalidate()})
+tap.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;invalidate()})
+document.querySelectorAll('.material').forEach(button=>button.addEventListener('click',()=>{materialType=button.dataset.material;document.querySelectorAll('.material').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(materials)beads.forEach(({mesh})=>{mesh.material=materials[materialType]});invalidate();status.textContent=materialType==='amber'?'Kehribar malzeme seçildi.':'Abanoz malzeme seçildi.'}))
 soundButton.addEventListener('click',()=>{sound=!sound;soundButton.setAttribute('aria-pressed',String(sound));soundButton.textContent=sound?'♪  Ses açık':'♪  Ses kapalı';if(sound)tone()})
 vibrationButton.addEventListener('click',()=>{if(typeof navigator.vibrate!=='function'){status.textContent='Bu tarayıcı titreşimi desteklemiyor; Android uygulamasında ayrıca denenmeli.';return}vibration=!vibration;vibrationButton.setAttribute('aria-pressed',String(vibration));vibrationButton.textContent=vibration?'◌  Titreşim açık':'◌  Titreşim kapalı';if(vibration)navigator.vibrate(20)})
-document.querySelector('#reset').addEventListener('click',()=>{count=0;destination=0;update();status.textContent='Demo sayacı sıfırlandı.';tap.focus()})
+document.querySelector('#reset').addEventListener('click',()=>{count=0;destination=0;invalidate();update();status.textContent='Demo sayacı sıfırlandı.';tap.focus()})
 confirm.addEventListener('click',()=>{status.textContent='Tamamlandı. Bu ön izleme başka bir zikre geçmez.'})
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();renderer=null;document.querySelector('#fallback').hidden=false;status.textContent='3D görüntü durdu; sayaç kullanılabilir.'})
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(frame)window.cancelAnimationFrame(frame);frame=0;renderer=null;document.querySelector('#fallback').hidden=false;status.textContent='3D görüntü durdu; sayaç kullanılabilir.'})
 update();initScene()
