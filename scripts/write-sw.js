@@ -14,7 +14,8 @@ function visit(dir) {
     else if (entry.isFile()) {
       const relative = path.relative(dist, file).split(path.sep).join('/')
       hash.update(relative).update('\0').update(readFileSync(file))
-      if (relative !== 'sw.js') assets.push(`./${relative}`)
+      // Experimental 3D assets stay online-only and do not enlarge the app's offline shell.
+      if (relative !== 'sw.js' && !relative.startsWith('prototip-3d/')) assets.push(`./${relative}`)
     }
   }
 }

@@ -3,7 +3,7 @@ import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'android/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'android/**', 'public/prototip-3d/vendor/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
