@@ -1380,3 +1380,27 @@ for (const [label, viewport] of [['phone', { width: 320, height: 640 }], ['deskt
     expect(errors).toEqual([])
   })
 }
+
+test('design studio bead drag follows pointer and counts only committed left pulls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./tasarim-atolyesi/')
+  await page.getByRole('button', { name:'Deneyimi keşfet' }).click()
+  const bead = page.locator('#bead-button')
+  await expect(page.locator('#bead-canvas')).toHaveAttribute('data-scene', /ready|unavailable/, { timeout:20000 })
+  const box = await bead.boundingBox()
+  const x=box.x+box.width*.7, y=box.y+box.height/2
+  await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.move(x-16,y,{steps:3})
+  await expect(bead).toHaveAttribute('data-drag-progress', /0\./)
+  await expect(page.locator('#count')).toHaveText('0')
+  await page.mouse.up()
+  await expect(page.locator('#count')).toHaveText('0')
+  await expect(bead).not.toHaveAttribute('data-drag-progress', /.+/)
+  await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.move(x-75,y,{steps:5})
+  await expect(page.locator('#count')).toHaveText('0')
+  await page.mouse.up()
+  await expect(page.locator('#count')).toHaveText('1')
+  await page.mouse.move(x-50,y); await page.mouse.down(); await page.mouse.move(x,y,{steps:5}); await page.mouse.up()
+  await expect(page.locator('#count')).toHaveText('1')
+  await bead.focus(); await page.keyboard.press('Enter')
+  await expect(page.locator('#count')).toHaveText('2')
+})

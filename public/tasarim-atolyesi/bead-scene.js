@@ -94,7 +94,7 @@ export function createBeadScene(THREE, canvas, initialCount) {
     strand.add(shadow,mesh);beads.push({mesh,shadow,index:i})
   }
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
-  let phase=initialCount, destination=initialCount, velocity=0, last=0, frame=0, disposed=false
+  let phase=initialCount, destination=initialCount, committed=initialCount, velocity=0, last=0, frame=0, disposed=false
   function invalidate(){if(!disposed && !document.hidden && !frame){last=0;frame=window.requestAnimationFrame(render)}}
   function render(time) {
     frame=0
@@ -128,9 +128,15 @@ export function createBeadScene(THREE, canvas, initialCount) {
   resize()
   return {
     setCount(count){
-      if(count < destination || count-destination>1){phase=count;velocity=0}
-      destination=count;invalidate()
+      if(count < committed || count-committed>1){phase=count;velocity=0}
+      committed=count;destination=count;invalidate()
     },
+    // Follow the finger immediately without changing the committed count.
+    setPreview(fraction){
+      phase=committed+Math.max(0,Math.min(1,fraction))
+      destination=phase;velocity=0;invalidate()
+    },
+    cancelPreview(){destination=committed;invalidate()},
     dispose(){
       disposed=true;if(frame)window.cancelAnimationFrame(frame)
       observer?.disconnect();window.removeEventListener('resize',resize)

@@ -1,4 +1,5 @@
 import { samples } from './sample-data.js'
+import { dragFraction, commitsDrag } from './swipe.js'
 
 const $ = (selector) => document.querySelector(selector)
 const home = $('#home'), reading = $('#reading'), beadButton = $('#bead-button')
@@ -60,23 +61,33 @@ beadButton.addEventListener('click', event => {
 })
 beadButton.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0 || gesture) return
-  gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false}
+  gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,dragged:false,fraction:0}
 })
 beadButton.addEventListener('pointermove', event => {
   if (!gesture || gesture.id !== event.pointerId) return
   const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y
   if (!gesture.dragged && Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.3) { gesture.dragged=true;beadButton.setPointerCapture(event.pointerId) }
-  if (gesture.dragged) event.preventDefault()
+  if (gesture.dragged) {
+    gesture.fraction=dragFraction(dx, beadButton.clientWidth)
+    beadButton.dataset.dragProgress=String(gesture.fraction)
+    scene?.setPreview(gesture.fraction)
+    event.preventDefault()
+  }
 })
 beadButton.addEventListener('pointerup', event => {
   if (!gesture || gesture.id !== event.pointerId) return
   const finished=gesture;gesture=null
   if (!finished.dragged) return
+  delete beadButton.dataset.dragProgress
   suppressClick=true
-  if (event.clientX-finished.x <= -30) advance()
+  if (commitsDrag(finished.fraction)) advance()
+  else scene?.cancelPreview()
   window.setTimeout(() => { suppressClick=false },400)
 })
-function cancel(event) { if (gesture?.id===event.pointerId) gesture=null }
+function cancel(event) {
+  if (gesture?.id!==event.pointerId) return
+  gesture=null; delete beadButton.dataset.dragProgress; scene?.cancelPreview()
+}
 beadButton.addEventListener('pointercancel',cancel)
 beadButton.addEventListener('lostpointercapture',cancel)
 $('#reset').addEventListener('click', () => { count=0;$('#confirm').disabled=false;$('#counter-status').textContent='Deneme sayacı kaydedilmez.';update();beadButton.focus() })
