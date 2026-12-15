@@ -10,7 +10,7 @@ const confirm = document.querySelector('#confirm')
 const soundButton = document.querySelector('#sound')
 const vibrationButton = document.querySelector('#vibrate')
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-let count = 0, sound = false, vibration = false, audio, renderer, scene, camera, strand, beads = [], materialType = 'amber'
+let count = 0, sound = false, vibration = false, renderer, scene, camera, strand, beads = [], materialType = 'amber'
 let phase = 0, destination = 0, velocity = 0, lastTime = 0, pointerX = 0, pointerY = 0
 let frame = 0, shadowTexture, threadGeometry, threadBase
 let gesture = null, suppressClick = false
@@ -149,12 +149,30 @@ function render(time) {
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate()})
 reduced.addEventListener?.('change',invalidate)
 
-function tone(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;audio ||= new Audio();if(audio.state==='suspended')audio.resume();const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(materialType==='wood'?490:730,t);osc.frequency.exponentialRampToValueAtTime(materialType==='wood'?260:340,t+.065);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.065,t+.004);gain.gain.exponentialRampToValueAtTime(.0001,t+.095);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.1)}catch{status.textContent='Bu cihazda ses kullanılamıyor.'}}
+// A short recording of a real wooden block, used as an approximation rather
+// than claiming that a specific bead material was recorded.
+const soundPlayers = Array.from({length:4}, () => {
+  const player = new window.Audio(new URL('./audio/woodblock.wav', import.meta.url).href)
+  player.preload = 'auto'
+  player.volume = .45
+  return player
+})
+let soundIndex = 0
+function playBeadSound() {
+  const player = soundPlayers[soundIndex++ % soundPlayers.length]
+  try {
+    player.currentTime = 0
+    const playback = player.play()
+    playback?.catch(() => { if (sound) status.textContent='Ses çalınamadı; cihazın ses ve tarayıcı ayarlarını kontrol edin.' })
+  } catch {
+    status.textContent='Bu cihazda ses kullanılamıyor.'
+  }
+}
 function update(){countNode.textContent=count;tap.disabled=count>=33;tap.setAttribute('aria-label',`Tesbih tanesini çek, ${count} / 33`);confirm.hidden=count<33;document.querySelector('#hint').textContent=count>=33?'TEKRAR TAMAMLANDI':'DOKUNUN VEYA TANEYİ SOLA ÇEKİN'}
 function advance() {
   if(count>=33)return
   count++;destination=count;invalidate()
-  if(sound)tone()
+  if(sound)playBeadSound()
   if(vibration&&navigator.vibrate)navigator.vibrate(Math.round(10+80*(count-1)/32))
   update()
   if(count===33){status.textContent='33 tekrar tamamlandı; onaylayabilirsiniz.';confirm.focus()}
@@ -192,7 +210,7 @@ tap.addEventListener('pointerup', event => {
 tap.addEventListener('pointercancel',()=>{gesture=null;destination=count;invalidate()})
 tap.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;invalidate()})
 document.querySelectorAll('.material').forEach(button=>button.addEventListener('click',()=>{materialType=button.dataset.material;document.querySelectorAll('.material').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));invalidate();status.textContent=materialType==='amber'?'Kehribar malzeme seçildi.':'Abanoz malzeme seçildi.'}))
-soundButton.addEventListener('click',()=>{sound=!sound;soundButton.setAttribute('aria-pressed',String(sound));soundButton.textContent=sound?'♪  Ses açık':'♪  Ses kapalı';if(sound)tone()})
+soundButton.addEventListener('click',()=>{sound=!sound;soundButton.setAttribute('aria-pressed',String(sound));soundButton.textContent=sound?'♪  Ses açık':'♪  Ses kapalı';if(sound)playBeadSound()})
 vibrationButton.addEventListener('click',()=>{if(typeof navigator.vibrate!=='function'){status.textContent='Bu tarayıcı titreşimi desteklemiyor; Android uygulamasında ayrıca denenmeli.';return}vibration=!vibration;vibrationButton.setAttribute('aria-pressed',String(vibration));vibrationButton.textContent=vibration?'◌  Titreşim açık':'◌  Titreşim kapalı';if(vibration)navigator.vibrate(20)})
 document.querySelector('#reset').addEventListener('click',()=>{count=0;destination=0;invalidate();update();status.textContent='Demo sayacı sıfırlandı.';tap.focus()})
 confirm.addEventListener('click',()=>{status.textContent='Tamamlandı. Bu ön izleme başka bir zikre geçmez.'})
