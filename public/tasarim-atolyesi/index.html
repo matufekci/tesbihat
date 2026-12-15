@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171b16"><meta name="robots" content="noindex">
+  <title>Ruhi Tesbihat · Tasarım Atölyesi</title>
+  <meta name="description" content="Ruhi Tesbihat için bağımsız, etkileşimli tasarım ön izlemesi.">
+  <link rel="preload" as="image" href="./studio.webp"><link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+  <div class="frame">
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="Ruhi Tesbihat ana uygulamasına dön"><span class="brand-mark" aria-hidden="true">☾</span><span><b>ruhi</b><small>TESBİHAT</small></span></a>
+      <span class="edition"><i></i>TASARIM ATÖLYESİ</span>
+      <a class="top-link" href="../">Ana uygulama <span aria-hidden="true">↗</span></a>
+    </header>
+    <main>
+      <section id="home" class="view home" aria-labelledby="welcome-title">
+        <div class="hero-photo" role="presentation"></div>
+        <div class="hero-shade" aria-hidden="true"></div>
+        <div class="hero-content">
+          <div class="kicker"><span></span> BİR AN DUR · KALBİNE DÖN</div>
+          <p class="bismillah" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</p>
+          <h1 id="welcome-title">Kendine bir<br><em>huzur vakti.</em></h1>
+          <p class="hero-copy">Günün telaşında, kalbine dönebileceğin sakin bir alan.</p>
+          <button class="start-button" id="start" type="button"><span>Deneyimi keşfet</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+          <p class="demo-notice">Tasarım ön izlemesi <span>·</span> Kayıtlarınızdan bağımsız</p>
+        </div>
+        <div class="hero-index" aria-hidden="true"><span>01 / 02</span><span>RUHİ · DENEYSEL</span></div>
+      </section>
+      <section id="reading" class="view reading" hidden aria-labelledby="reading-title">
+        <div class="reading-top"><button class="back-button" type="button" id="back"><span aria-hidden="true">←</span> Geri</button><span class="reading-overline">OKUMA ALANI · ÖN İZLEME</span><span class="reading-icon" aria-hidden="true">✳</span></div>
+        <div class="reading-intro"><span class="section-kicker">KENDİNE AYIRDIĞIN BİR AN</span><h1 id="reading-title">Birlikte <em>yavaşlayalım.</em></h1><p>İki farklı metin düzenini ve tesbih deneyimini inceleyin.</p></div>
+        <div class="step-tabs" role="group" aria-label="Örnek görünüm seçimi"><button type="button" data-step="short" aria-pressed="true">Kısa zikir</button><button type="button" data-step="long" aria-pressed="false">Uzun metin</button></div>
+        <article class="reading-card">
+          <div class="card-meta"><span id="step-kind">ZİKİR · ÖRNEK</span><span class="ornament" aria-hidden="true">✳</span><span id="step-number">01 / 02</span></div>
+          <h2 id="step-title">Sübhânallâh</h2>
+          <div class="fine-line" aria-hidden="true"><span>✦</span></div>
+          <p class="arabic" id="arabic" lang="ar" dir="rtl">سُبْحَانَ اللهِ</p>
+          <p class="transliteration" id="latin">Sübhânallâh</p>
+          <details class="meaning"><summary>Türkçe anlamı <span aria-hidden="true">+</span></summary><p id="meaning">Allah’ı her türlü eksiklik ve noksanlıktan tenzih ederim.</p></details>
+        </article>
+        <section id="counter-panel" class="counter-panel" aria-label="Örnek tesbih sayacı">
+          <div class="counter-heading"><div><span class="section-kicker">TESBİH DENEYİMİ</span><h2>Bir tane, bir nefes.</h2></div><span class="counter-fraction"><b id="count">0</b> <span>/ 33</span></span></div>
+          <button type="button" id="bead-button" class="bead-button" aria-label="Örnek sayacı artır, 0 / 33"><canvas id="bead-canvas" aria-hidden="true"></canvas><span class="bead-fallback" id="bead-fallback" hidden>✦</span><span class="bead-hint">DOKUNUN VEYA SOLA ÇEKİN <span aria-hidden="true">⟵</span></span></button>
+          <div class="counter-bottom"><span id="counter-status" role="status">Deneme sayacı kaydedilmez.</span><button id="reset" class="text-button" type="button">Sıfırla ↺</button></div>
+          <button id="confirm" class="confirm-button" type="button" hidden>Tamamladım</button>
+        </section>
+        <div id="read-note" class="reading-note" hidden><span aria-hidden="true">✳</span><p>Uzun okumalarda metin alanı önceliklidir; tesbih alanı gösterilmez.</p></div>
+        <p class="disclaimer">Bu alan yalnızca tasarım örneğidir; mevcut zikir akışını veya kayıtlarını değiştirmez.</p>
+      </section>
+    </main>
+    <footer><span>RUHİ TESBİHAT</span><span>SADECE BİR ÖN İZLEME</span></footer>
+  </div>
+  <script type="module" src="./studio.js"></script>
+</body>
+</html>

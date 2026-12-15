@@ -1351,3 +1351,32 @@ test('offline shell includes the 3D renderer without caching the demo', async ({
   expect(sw).toContain('./prototip-3d/vendor/three.module.min.js')
   expect(sw).not.toContain('./prototip-3d/scene.js')
 })
+
+for (const [label, viewport] of [['phone', { width: 320, height: 640 }], ['desktop', { width: 1280, height: 800 }]]) {
+  test(`design studio remains isolated and usable on ${label}`, async ({ page }) => {
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.setViewportSize(viewport)
+    await page.addInitScript(() => localStorage.setItem('tesbihat.activeVakit', 'studio-test-sentinel'))
+    await page.goto('./tasarim-atolyesi/')
+    await expect(page.getByRole('heading', { name: /huzur vakti/i })).toBeVisible()
+    await page.getByRole('button', { name:'Deneyimi keşfet' }).click()
+    await expect(page.getByRole('heading', { name:'Sübhânallâh' })).toBeVisible()
+    await expect(page.locator('#bead-canvas')).toHaveAttribute('data-scene', /ready|unavailable/, { timeout:20000 })
+    await page.locator('#bead-button').click()
+    await expect(page.locator('#count')).toHaveText('1')
+    await page.getByRole('button', { name:'Uzun metin' }).click()
+    await expect(page.locator('#step-title')).toContainText('Âyetü’l-Kürsî')
+    await expect(page.locator('#counter-panel')).toBeHidden()
+    await expect(page.locator('#arabic')).toBeVisible()
+    await page.locator('summary').click()
+    await expect(page.locator('#meaning')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect(await page.evaluate(() => localStorage.getItem('tesbihat.activeVakit'))).toBe('studio-test-sentinel')
+    await page.getByRole('button', { name:'Kısa zikir' }).click()
+    await expect(page.locator('#count')).toHaveText('1')
+    await page.getByRole('button', { name:/Geri/ }).click()
+    await expect(page.getByRole('button', { name:'Deneyimi keşfet' })).toBeFocused()
+    expect(errors).toEqual([])
+  })
+}
