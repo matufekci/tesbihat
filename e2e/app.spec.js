@@ -1387,6 +1387,7 @@ test('design studio bead drag follows pointer and counts only committed left pul
   await page.getByRole('button', { name:'Deneyimi keşfet' }).click()
   const bead = page.locator('#bead-button')
   await expect(page.locator('#bead-canvas')).toHaveAttribute('data-scene', /ready|unavailable/, { timeout:20000 })
+  await bead.scrollIntoViewIfNeeded()
   const box = await bead.boundingBox()
   const x=box.x+box.width*.7, y=box.y+box.height/2
   await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.move(x-16,y,{steps:3})
