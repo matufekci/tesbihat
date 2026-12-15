@@ -1262,3 +1262,38 @@ test('3D sound uses a local recording and remains optional', async ({ page }) =>
   await expect(sound).toHaveAttribute('aria-pressed', 'false')
   expect(errors).toEqual([])
 })
+
+test('3D gestures do not count on a rightward drag or a cancelled touch', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./prototip-3d/')
+  const bead = page.locator('#tap')
+  const box = await bead.boundingBox()
+  const x = box.x + box.width * .3
+  const y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + box.width * .4, y, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.locator('#count')).toHaveText('0')
+  await bead.dispatchEvent('pointerdown', { pointerId: 22, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y })
+  await bead.dispatchEvent('pointercancel', { pointerId: 22, pointerType: 'touch', isPrimary: true })
+  await expect(page.locator('#count')).toHaveText('0')
+  await bead.click()
+  await expect(page.locator('#count')).toHaveText('1')
+})
+
+test('3D completion requires one confirmation and reset enables a new round', async ({ page }) => {
+  await page.goto('./prototip-3d/')
+  const bead = page.locator('#tap')
+  for (let i = 0; i < 33; i++) await bead.click()
+  const confirm = page.locator('#confirm')
+  await expect(confirm).toBeFocused()
+  await confirm.click()
+  await expect(confirm).toBeDisabled()
+  await expect(page.locator('#status')).toContainText('Sıfırla')
+  await page.locator('#reset').click()
+  await expect(page.locator('#count')).toHaveText('0')
+  await expect(bead).toBeEnabled()
+  for (let i = 0; i < 33; i++) await bead.click()
+  await expect(confirm).toBeEnabled()
+})

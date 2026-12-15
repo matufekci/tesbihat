@@ -182,13 +182,13 @@ tap.addEventListener('click', event => {
   suppressClick=false;advance()
 })
 tap.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || tap.disabled) return
+  if (event.button !== 0 || !event.isPrimary || tap.disabled || gesture) return
   gesture={id:event.pointerId,x:event.clientX,y:event.clientY,active:false,fraction:0}
 })
 tap.addEventListener('pointermove', event => {
   if(gesture && gesture.id===event.pointerId){
     const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y
-    if(!gesture.active && dx < -12 && Math.abs(dx)>Math.abs(dy)*1.3){gesture.active=true;tap.setPointerCapture(event.pointerId)}
+    if(!gesture.active && Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.3){gesture.active=true;tap.setPointerCapture(event.pointerId)}
     if(gesture.active){
       gesture.fraction=Math.min(1,Math.max(0,-dx/Math.max(90,stage.clientWidth*.4)))
       destination=count+gesture.fraction;invalidate()
@@ -207,12 +207,17 @@ tap.addEventListener('pointerup', event => {
     window.setTimeout(()=>{suppressClick=false},400)
   }
 })
-tap.addEventListener('pointercancel',()=>{gesture=null;destination=count;invalidate()})
+function cancelGesture(event){
+  if(!gesture || gesture.id!==event.pointerId)return
+  gesture=null;destination=count;invalidate()
+}
+tap.addEventListener('pointercancel',cancelGesture)
+tap.addEventListener('lostpointercapture',cancelGesture)
 tap.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;invalidate()})
 document.querySelectorAll('.material').forEach(button=>button.addEventListener('click',()=>{materialType=button.dataset.material;document.querySelectorAll('.material').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));invalidate();status.textContent=materialType==='amber'?'Kehribar malzeme seçildi.':'Abanoz malzeme seçildi.'}))
 soundButton.addEventListener('click',()=>{sound=!sound;soundButton.setAttribute('aria-pressed',String(sound));soundButton.textContent=sound?'♪  Ses açık':'♪  Ses kapalı';if(sound)playBeadSound()})
 vibrationButton.addEventListener('click',()=>{if(typeof navigator.vibrate!=='function'){status.textContent='Bu tarayıcı titreşimi desteklemiyor; Android uygulamasında ayrıca denenmeli.';return}vibration=!vibration;vibrationButton.setAttribute('aria-pressed',String(vibration));vibrationButton.textContent=vibration?'◌  Titreşim açık':'◌  Titreşim kapalı';if(vibration)navigator.vibrate(20)})
-document.querySelector('#reset').addEventListener('click',()=>{count=0;destination=0;invalidate();update();status.textContent='Demo sayacı sıfırlandı.';tap.focus()})
-confirm.addEventListener('click',()=>{status.textContent='Tamamlandı. Bu ön izleme başka bir zikre geçmez.'})
+document.querySelector('#reset').addEventListener('click',()=>{count=0;destination=0;confirm.disabled=false;invalidate();update();status.textContent='Demo sayacı sıfırlandı.';tap.focus()})
+confirm.addEventListener('click',()=>{confirm.disabled=true;status.textContent='Tamamlandı. Bu ön izleme başka bir zikre geçmez. Yeniden başlamak için Sıfırla düğmesini kullanın.'})
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(frame)window.cancelAnimationFrame(frame);frame=0;renderer=null;document.querySelector('#fallback').hidden=false;status.textContent='3D görüntü durdu; sayaç kullanılabilir.'})
 update();initScene()
