@@ -17,9 +17,9 @@ self.addEventListener('fetch', event => {
   const scope = new URL(self.registration.scope)
   if (url.origin !== scope.origin) return
   if (request.mode === 'navigate' && (url.pathname === scope.pathname || url.pathname === `${scope.pathname}index.html`)) {
-    event.respondWith(caches.open(CACHE).then(cache => cache.match('./index.html')).then(response => response || fetch(request)))
+    event.respondWith(caches.open(CACHE).then(cache => cache.match('./index.html', { ignoreVary: true })).then(response => response || fetch(request)))
     return
   }
   // Only prebuilt assets are handled. Other requests and the main app remain untouched.
-  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(request)) || fetch(request)))
+  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(request, { ignoreVary: true })) || fetch(request)))
 })
