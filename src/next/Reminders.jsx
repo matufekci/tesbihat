@@ -3,6 +3,8 @@ import { CITIES } from '../data/cities.js'
 import { offlineTimes, minutesOf } from '../lib/prayer.js'
 import { localDay, PRAYERS } from './session.js'
 import { matchingTimeZone } from './PrayerTimes.jsx'
+import { notificationPermission } from '../lib/notify.js'
+import { updateNativeReminders } from './native-reminders.js'
 
 const KEYS=['Imsak','Dhuhr','Asr','Maghrib','Isha']
 const DELAYS=[5,10,15,20,30,45,60]
@@ -17,6 +19,7 @@ export function upcomingReminders(date, times, reminders) {
 export default function Reminders({cityId,enabled,setEnabled,reminders,setReminders,lang,m,t,showSettings}) {
   const [day,setDay]=useState(localDay), [error,setError]=useState('')
   const native=window.Capacitor?.isNativePlatform?.()===true
+  const planner=window.Capacitor?.Plugins?.NextReminderPlanner
   const city=CITIES.find(c=>c.id===cityId), valid=!!city && matchingTimeZone(city.lat,city.lng)
   useEffect(()=>{const tick=()=>setDay(localDay());const timer=window.setInterval(tick,60000);document.addEventListener('visibilitychange',tick);return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',tick)}},[])
   useEffect(()=>{
@@ -35,11 +38,26 @@ export default function Reminders({cityId,enabled,setEnabled,reminders,setRemind
     },when.getTime()-Date.now()))
     return ()=>timers.forEach(window.clearTimeout)
   },[day,enabled,native,valid,city,reminders,lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{
+    if (!native || !planner) return undefined
+    let alive=true
+    const now=new Date(), times=valid ? offlineTimes(now,city.lat,city.lng) : null
+    const plan=enabled && valid ? {
+      latitude:city.lat,longitude:city.lng,date:localDay(now),delay:15,
+      minutes:KEYS.map(key=>minutesOf(times[key])),
+      enabled:PRAYERS.map(id=>reminders[id].enabled),delays:PRAYERS.map(id=>reminders[id].delay),
+      title:t('notifTitle'),bodies:PRAYERS.map(id=>t('notifBody',{vakit:t('vakit'+id[0].toUpperCase()+id.slice(1))})),
+      channelName:t('notifChannelName'),channelDescription:t('notifChannelDesc'),
+    } : null
+    updateNativeReminders(planner,plan).then(()=>{if(alive)setError('')}).catch(()=>{if(alive)setError('schedule')})
+    return ()=>{alive=false}
+  },[native,planner,enabled,valid,city,reminders,lang,day]) // eslint-disable-line react-hooks/exhaustive-deps
   const toggle=async()=>{
     setError('')
     if(enabled){setEnabled(false);return}
-    if(native){setError('native');return}
+    if(native && !planner){setError('native');return}
     if(!valid){setError('city');return}
+    if(native){const permission=await notificationPermission();if(!permission.granted){setError('denied');return}setEnabled(true);return}
     if(!('Notification' in window)){setError('denied');return}
     try { if(await Notification.requestPermission()!=='granted'){setError('denied');return} }
     catch {setError('denied');return}
@@ -47,9 +65,9 @@ export default function Reminders({cityId,enabled,setEnabled,reminders,setRemind
   }
   if(!showSettings)return null
   const label=id=>t('vakit'+id[0].toUpperCase()+id.slice(1))
-  return <section className="nx-paper nx-reminders"><h2>{m('reminderPreview')}</h2><p>{m('reminderWebHint')}</p><p>{m('reminderNeedCity')}</p>
+  return <section className="nx-paper nx-reminders"><h2>{native?t('notifGroup'):m('reminderPreview')}</h2><p>{native?t('notifHint'):m('reminderWebHint')}</p><p>{m('reminderNeedCity')}</p>
     <button type="button" role="switch" className="nx-reminder-switch" aria-label={m('reminderState')} aria-checked={enabled} onClick={toggle}>{m(enabled?'on':'off')}</button>
-    {error && <p role="alert">{m(error==='native'?'reminderNative':error==='city'?'reminderNeedCity':'reminderDenied')}</p>}
+    {error && <p role="alert">{m(error==='native'?'reminderNative':error==='city'?'reminderNeedCity':error==='schedule'?'reminderScheduleError':'reminderDenied')}</p>}
     {enabled && !valid && <p role="status">{m('reminderNeedCity')}</p>}
     {enabled && PRAYERS.map(id=><div className="nx-reminder-row" key={id}><label htmlFor={`nx-delay-${id}`}>{label(id)}</label><select id={`nx-delay-${id}`} aria-label={`${label(id)} · ${t('reminderLabel')}`} disabled={!reminders[id].enabled} value={reminders[id].delay} onChange={e=>setReminders(r=>({...r,[id]:{...r[id],delay:Number(e.target.value)}}))}>{DELAYS.map(n=><option key={n} value={n}>{t('reminderOption',{m:n})}</option>)}</select><button type="button" className="nx-reminder-switch" role="switch" aria-label={`${label(id)} · ${m('reminderState')}`} aria-checked={reminders[id].enabled} onClick={()=>setReminders(r=>({...r,[id]:{...r[id],enabled:!r[id].enabled}}))}>{m(reminders[id].enabled?'on':'off')}</button></div>)}
   </section>

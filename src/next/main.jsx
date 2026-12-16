@@ -20,7 +20,7 @@ import { counterVibration, counterAmplitude } from '../lib/counter-vibration.js'
 import { vibrate } from '../lib/vibration.js'
 import './next.css'
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && !window.Capacitor?.isNativePlatform?.()) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => { /* Preview remains usable online. */ })
   })
