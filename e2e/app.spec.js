@@ -1665,3 +1665,25 @@ test('web reminder fires at selected delay with isolated prayer preferences', as
   expect((await page.evaluate(()=>window.reminderMessages))[0].body).toContain('Sabah')
   await context.close()
 })
+
+test('native preview configures only its own reminder planner and can cancel it', async ({browser})=>{
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
+  const page=await context.newPage()
+  await page.addInitScript(()=>{
+    window.nextPlannerCalls=[]
+    localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',remindersEnabled:true,reminders:{sabah:{enabled:true,delay:30}}}))
+    window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{
+      NextReminderPlanner:{configure:async plan=>window.nextPlannerCalls.push({method:'configure',plan}),cancel:async()=>window.nextPlannerCalls.push({method:'cancel'}),status:async()=>({notificationsEnabled:true,channelEnabled:true,exactAllowed:true,batteryUnrestricted:true,nextAt:0}),openAlarmSettings:async()=>{}},
+      ReminderPlanner:{configure:async()=>{throw new Error('main planner used')},cancel:async()=>{throw new Error('main planner used')}},
+    }}
+  })
+  await page.goto('./yeni-tasarim/')
+  await expect.poll(()=>page.evaluate(()=>window.nextPlannerCalls.filter(c=>c.method==='configure').length)).toBeGreaterThan(0)
+  const plan=await page.evaluate(()=>window.nextPlannerCalls.find(c=>c.method==='configure').plan)
+  expect(plan.latitude).toBe(37.91)
+  expect(plan.delays[0]).toBe(30)
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  await page.getByRole('switch',{name:'Hatırlatmalar',exact:true}).click()
+  await expect.poll(()=>page.evaluate(()=>window.nextPlannerCalls.at(-1).method)).toBe('cancel')
+  await context.close()
+})
