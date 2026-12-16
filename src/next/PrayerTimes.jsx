@@ -18,7 +18,7 @@ export function detectPrayer(times, now) {
   for(let i=values.length-1;i>=0;i--) if(current>=values[i]) return ORDER[i][0]
   return 'yatsi'
 }
-export default function PrayerTimes({ m, t, lang, cityId, setCityId, online, setOnline, choosePrayer }) {
+export default function PrayerTimes({ m, t, lang, cityId, setCityId, online, setOnline, auto, choosePrayer, chooseManual }) {
   const [gps,setGps]=useState(null), [status,setStatus]=useState('idle'), [expanded,setExpanded]=useState(false), [now,setNow]=useState(()=>new Date()), [result,setResult]=useState(null)
   const location=gps ?? CITIES.find(city=>city.id===cityId) ?? null
   const zoneOk=!!location && matchingTimeZone(location.lat,location.lng)
@@ -48,6 +48,7 @@ export default function PrayerTimes({ m, t, lang, cityId, setCityId, online, set
   const current=online && result?.key===key && zoneOk ? result : {timings:offline,source:'offline'}
   const times=current.timings
   const detected=times && detectPrayer(times,now)
+  useEffect(()=>{if(auto && detected)choosePrayer(detected)},[auto,detected]) // eslint-disable-line react-hooks/exhaustive-deps
   const label=id=>id==='imsak'?m('imsak'):id==='sunrise'?m('sunrise'):t('vakit'+id[0].toUpperCase()+id.slice(1))
   return <section className="nx-times" aria-label={m('timesTitle')}>
     <button className="nx-times-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{m('timesTitle')} <span aria-hidden="true">{expanded?'−':'+'}</span></button>
@@ -58,7 +59,7 @@ export default function PrayerTimes({ m, t, lang, cityId, setCityId, online, set
       <p><button type="button" role="switch" aria-label={m('onlineChoice')} aria-checked={online} className="nx-times-action" onClick={()=>{setResult(null);setOnline(!online)}}>{m('onlineChoice')}: {m(online?'on':'off')}</button></p><p>{m('onlinePrivacy')}</p>
       {['unsupported','denied','timezone'].includes(status) && <p role="alert">{m('location_'+status)}</p>}
       {location && !zoneOk && <p role="alert">{m('location_timezone')}</p>}
-      {times && <><p>{m('calculatedFor')} {new Intl.DateTimeFormat(undefined,{dateStyle:'long'}).format(now)} · {t(current.source==='aladhan'?'sourceOnline':'sourceOffline')}</p><dl>{TIMES.map(([id,timeKey])=><div key={timeKey}><dt>{label(id)}</dt><dd>{times[timeKey] ?? '—'}</dd></div>)}</dl><p>{m('missingTimes')}</p><p>{detected?`${m('detected')} ${label(detected)}`:m('unknownPrayer')}</p>{detected && <button type="button" className="nx-times-action" onClick={()=>choosePrayer(detected)}>{m('detectPrayer')}</button>}</>}
+      {times && <><p>{m('calculatedFor')} {new Intl.DateTimeFormat(undefined,{dateStyle:'long'}).format(now)} · {t(current.source==='aladhan'?'sourceOnline':'sourceOffline')}</p><dl>{TIMES.map(([id,timeKey])=><div key={timeKey}><dt>{label(id)}</dt><dd>{times[timeKey] ?? '—'}</dd></div>)}</dl><p>{m('missingTimes')}</p><p>{detected?`${m('detected')} ${label(detected)}`:m('unknownPrayer')}</p>{detected && <button type="button" className="nx-times-action" onClick={()=>chooseManual(detected)}>{m('detectPrayer')}</button>}</>}
     </div>}
   </section>
 }

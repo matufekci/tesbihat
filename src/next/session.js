@@ -43,6 +43,7 @@ export function parseSession(value, day = localDay()) {
     vibration: raw.vibration === true,
     cityId: CITIES.some(c=>c.id===raw.cityId) ? raw.cityId : '',
     onlineTimes: raw.onlineTimes === true,
+    autoPrayer: raw.autoPrayer === true,
     remindersEnabled: raw.remindersEnabled === true,
     reminders: Object.fromEntries(PRAYERS.map(id => [id, {enabled:raw.reminders?.[id]?.enabled !== false, delay:REMINDER_DELAYS.includes(raw.reminders?.[id]?.delay) ? raw.reminders[id].delay : 15}])),
     fontScale: Number.isFinite(raw.fontScale) ? Math.max(.75, Math.min(1.6, raw.fontScale)) : 1,
