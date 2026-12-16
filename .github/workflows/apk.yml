@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      previewSeparate:
+        description: "Build an independently installable preview"
+        type: boolean
+        default: false
 
 jobs:
   build-apk:
@@ -41,11 +46,15 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+          if [ "${{ inputs.previewSeparate }}" = "true" ]; then
+            ./gradlew testDebugUnitTest assembleDebug -PpreviewSeparate --no-daemon
+          else
+            ./gradlew testDebugUnitTest assembleDebug --no-daemon
+          fi
 
       - name: APK'yı artifact olarak yükle
         uses: actions/upload-artifact@v4
         with:
-          name: tesbihat-debug-apk
+          name: ${{ inputs.previewSeparate && 'ruhi-independent-preview-debug' || 'tesbihat-debug-apk' }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
