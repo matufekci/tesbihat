@@ -1637,7 +1637,7 @@ test('automatic prayer detection follows chosen city without interrupting an act
   await expect(page.getByText(/Hesaba göre vakit: Öğle/)).toBeVisible()
   await page.getByRole('button',{name:'Tesbihata Başla'}).click()
   await expect(page.locator('.nx-meta')).toContainText('Öğle')
-  await page.clock.fastForward('06:00:00')
+  await page.clock.fastForward('07:00:00')
   await expect(page.locator('.nx-meta')).toContainText('Öğle')
   await page.getByRole('button',{name:/Geri/}).first().click()
   await page.getByRole('button',{name:'Vakit ve konum özeti'}).click()
