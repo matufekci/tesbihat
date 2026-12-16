@@ -13,6 +13,7 @@ import { createBeadScene } from './bead-scene.js'
 import { dragFraction, commitsDrag } from './swipe.js'
 import { PRAYERS, THEMES, loadSession, saveSession } from './session.js'
 import { message } from './messages.js'
+import PrayerTimes from './PrayerTimes.jsx'
 import { counterVibration, counterAmplitude } from '../lib/counter-vibration.js'
 import { vibrate } from '../lib/vibration.js'
 import './next.css'
@@ -74,6 +75,7 @@ function App() {
     <header className="nx-top"><a href="../" className="nx-brand" aria-label={t('appTitle')}><span>☾</span><b>ruhi<small>TESBİHAT</small></b></a><span className="nx-edition">{m('edition')}</span><button onClick={openSettings} className="nx-link">{screen==='settings'?t('back'):t('settingsHeading')}</button></header>
     <p className="nx-warning" role="note">{m('warning')}</p>{!storageOk && <p className="nx-warning" role="alert">{m('storageError')}</p>}
     {screen==='home' && <main className="nx-hero"><div className="nx-hero-image" aria-hidden="true"/><div className="nx-hero-content"><p className="nx-overline">RUHİ TESBİHAT</p><p lang="ar" dir="rtl" className="nx-basmala">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</p><h1>{m('headline')}<br/><em>{m('headlineEm')}</em></h1><div className="nx-prayers" role="group" aria-label={t('vakitPick')}>{PRAYERS.map(id=><button key={id} aria-pressed={prayer===id} onClick={()=>choosePrayer(id)}>{t('vakit'+id[0].toUpperCase()+id.slice(1))}</button>)}</div><button className="nx-primary" onClick={()=>setScreen('read')}>{t('startCta')} <span>↗</span></button></div></main>}
+    {screen==='home' && <PrayerTimes m={m} t={t}/>}
     {screen==='settings' && <main className="nx-page"><div className="nx-page-head"><button className="nx-link" onClick={()=>setScreen(returnScreen)}>← {t('back')}</button><h1>{t('settingsHeading')}</h1></div><section className="nx-paper nx-settings"><h2>{t('themeLabel')}</h2><div className="nx-options">{THEMES.map(id=><button key={id} aria-pressed={theme===id} onClick={()=>setTheme(id)}>{t(themeKey[id])}</button>)}</div><h2>{t('languageGroup')}</h2><div className="nx-options">{LANGS.map(l=><button key={l.id} lang={l.intl} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.name}</button>)}</div><h2>{m('vibration')}</h2><p className="nx-note">{m('vibrationHint')}</p><button type="button" className="nx-vibration" role="switch" aria-label={m('vibration')} aria-checked={vibration} onClick={()=>setVibration(v=>!v)}>{vibration?m('on'):m('off')}</button><p className="nx-note">{m('hint')}</p></section></main>}
     {screen==='read' && <main className="nx-page"><div className="nx-page-head"><button className="nx-link" onClick={()=>setScreen('home')}>← {t('back')}</button><span>{index+1} / {steps.length}</span><button className="nx-link" onClick={()=>setShowList(!showList)}>{t('stepList')}</button></div>
       {showList && <nav className="nx-step-list" aria-label={t('stepList')}>{steps.map((item,i)=><button key={item.id} aria-current={i===index?'step':undefined} onClick={()=>changeStep(i)}><span>{i+1}</span> {item.title}</button>)}</nav>}
