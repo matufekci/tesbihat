@@ -1,3 +1,4 @@
+import { CITIES } from '../data/cities.js'
 import { getStepsFor } from '../data/vird.js'
 
 export const STORAGE_KEY = 'ruhi.next.preview.v1'
@@ -5,6 +6,8 @@ export const PRAYERS = ['sabah', 'ogle', 'ikindi', 'aksam', 'yatsi']
 export const THEMES = ['system', 'dark', 'light', 'amoled', 'rose', 'rose-dark']
 const LANGUAGES = ['tr', 'ar', 'de', 'fr', 'en']
 const TARGETS = [20, 100, 200]
+const REMINDER_DELAYS = [5,10,15,20,30,45,60]
+export function localDay(date = new Date()) { return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}` }
 
 export function cleanProgress(prayer, value) {
   const steps = getStepsFor(prayer, 'tr')
@@ -17,20 +20,31 @@ export function cleanProgress(prayer, value) {
     if (!Number.isInteger(raw) || raw < 0) continue
     counts[step.id] = Math.min(raw, step.id === 'la-ilahe' ? target : (step.target ?? 1))
   }
-  return { index, counts, target }
+  const day = typeof value?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.day) ? value.day : localDay()
+  return { index, counts, target, day, done: value?.done === true }
 }
 
-export function parseSession(value) {
+export function progressForDay(prayer, value, day, preserve = false) {
+  const progress = cleanProgress(prayer, value)
+  return progress.day === day || preserve ? progress : { ...cleanProgress(prayer, null), day }
+}
+
+export function parseSession(value, day = localDay()) {
   const raw = value && typeof value === 'object' ? value : {}
   const prayer = PRAYERS.includes(raw.prayer) ? raw.prayer : 'sabah'
   const progress = {}
-  for (const id of PRAYERS) progress[id] = cleanProgress(id, raw.progress?.[id])
+  const active = raw.screen === 'read' || raw.screen === 'complete'
+  for (const id of PRAYERS) progress[id] = progressForDay(id, raw.progress?.[id], day, active && id === prayer)
   return {
     prayer, progress,
     lang: LANGUAGES.includes(raw.lang) ? raw.lang : 'tr',
     theme: THEMES.includes(raw.theme) ? raw.theme : 'dark',
     screen: ['home', 'read', 'complete'].includes(raw.screen) ? raw.screen : 'home',
     vibration: raw.vibration === true,
+    cityId: CITIES.some(c=>c.id===raw.cityId) ? raw.cityId : '',
+    onlineTimes: raw.onlineTimes === true,
+    remindersEnabled: raw.remindersEnabled === true,
+    reminders: Object.fromEntries(PRAYERS.map(id => [id, {enabled:raw.reminders?.[id]?.enabled !== false, delay:REMINDER_DELAYS.includes(raw.reminders?.[id]?.delay) ? raw.reminders[id].delay : 15}])),
     fontScale: Number.isFinite(raw.fontScale) ? Math.max(.75, Math.min(1.6, raw.fontScale)) : 1,
   }
 }

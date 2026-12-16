@@ -1,0 +1,56 @@
+import React, { useEffect, useState } from 'react'
+import { CITIES } from '../data/cities.js'
+import { offlineTimes, minutesOf } from '../lib/prayer.js'
+import { localDay, PRAYERS } from './session.js'
+import { matchingTimeZone } from './PrayerTimes.jsx'
+
+const KEYS=['Imsak','Dhuhr','Asr','Maghrib','Isha']
+const DELAYS=[5,10,15,20,30,45,60]
+export function upcomingReminders(date, times, reminders) {
+  return PRAYERS.flatMap((id,i)=>{
+    const minute=minutesOf(times?.[KEYS[i]])
+    if(minute===null || !reminders[id]?.enabled)return []
+    const when=new Date(date.getFullYear(),date.getMonth(),date.getDate(),0,minute+reminders[id].delay)
+    return when.getTime()>date.getTime()?[{id,when}]:[]
+  })
+}
+export default function Reminders({cityId,enabled,setEnabled,reminders,setReminders,lang,m,t,showSettings}) {
+  const [day,setDay]=useState(localDay), [error,setError]=useState('')
+  const native=window.Capacitor?.isNativePlatform?.()===true
+  const city=CITIES.find(c=>c.id===cityId), valid=!!city && matchingTimeZone(city.lat,city.lng)
+  useEffect(()=>{const tick=()=>setDay(localDay());const timer=window.setInterval(tick,60000);document.addEventListener('visibilitychange',tick);return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',tick)}},[])
+  useEffect(()=>{
+    if(!enabled || native || !valid || !('Notification' in window) || Notification.permission!=='granted') return undefined
+    const now=new Date(), times=offlineTimes(now,city.lat,city.lng)
+    const events=upcomingReminders(now,times,reminders)
+    const timers=events.map(({id,when})=>window.setTimeout(async()=>{
+      if(Notification.permission!=='granted' || Date.now()-when.getTime()>60000)return
+      const label=t('vakit'+id[0].toUpperCase()+id.slice(1))
+      const title=t('notifTitle'),body=t('notifBody',{vakit:label})
+      try {
+        const reg=await navigator.serviceWorker?.getRegistration(new URL('./',window.location.href).href)
+        if(reg?.showNotification) await reg.showNotification(title,{body,tag:`ruhi-next-${day}-${id}`})
+        else new Notification(title,{body,tag:`ruhi-next-${day}-${id}`})
+      } catch { /* The browser may revoke permission or block display. */ }
+    },when.getTime()-Date.now()))
+    return ()=>timers.forEach(window.clearTimeout)
+  },[day,enabled,native,valid,city,reminders,lang]) // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle=async()=>{
+    setError('')
+    if(enabled){setEnabled(false);return}
+    if(native){setError('native');return}
+    if(!valid){setError('city');return}
+    if(!('Notification' in window)){setError('denied');return}
+    try { if(await Notification.requestPermission()!=='granted'){setError('denied');return} }
+    catch {setError('denied');return}
+    setEnabled(true)
+  }
+  if(!showSettings)return null
+  const label=id=>t('vakit'+id[0].toUpperCase()+id.slice(1))
+  return <section className="nx-paper nx-reminders"><h2>{m('reminderPreview')}</h2><p>{m('reminderWebHint')}</p><p>{m('reminderNeedCity')}</p>
+    <button type="button" role="switch" className="nx-reminder-switch" aria-label={m('reminderState')} aria-checked={enabled} onClick={toggle}>{m(enabled?'on':'off')}</button>
+    {error && <p role="alert">{m(error==='native'?'reminderNative':error==='city'?'reminderNeedCity':'reminderDenied')}</p>}
+    {enabled && !valid && <p role="status">{m('reminderNeedCity')}</p>}
+    {enabled && PRAYERS.map(id=><div className="nx-reminder-row" key={id}><label htmlFor={`nx-delay-${id}`}>{label(id)}</label><select id={`nx-delay-${id}`} aria-label={`${label(id)} · ${t('reminderLabel')}`} disabled={!reminders[id].enabled} value={reminders[id].delay} onChange={e=>setReminders(r=>({...r,[id]:{...r[id],delay:Number(e.target.value)}}))}>{DELAYS.map(n=><option key={n} value={n}>{t('reminderOption',{m:n})}</option>)}</select><button type="button" className="nx-reminder-switch" role="switch" aria-label={`${label(id)} · ${m('reminderState')}`} aria-checked={reminders[id].enabled} onClick={()=>setReminders(r=>({...r,[id]:{...r[id],enabled:!r[id].enabled}}))}>{m(reminders[id].enabled?'on':'off')}</button></div>)}
+  </section>
+}

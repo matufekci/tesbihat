@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { loadSession, saveSession, parseSession, STORAGE_KEY } from '../src/next/session.js'
+import { loadSession, saveSession, parseSession, progressForDay, STORAGE_KEY } from '../src/next/session.js'
 
 test('preview session validates damaged state and clamps each counter', () => {
   const s = parseSession({ prayer:'aksam', screen:'read', lang:'ar', theme:'rose', vibration:true, progress:{ aksam:{ index:9999, target:200, counts:{ tesbih:999, 'la-ilahe':999, bogus:42, hamd:-1 } } } })
@@ -23,4 +23,16 @@ test('preview storage remains independent and handles unavailable storage', () =
   const blocked = { getItem(){throw new Error('blocked')}, setItem(){throw new Error('blocked')} }
   assert.equal(loadSession(blocked).prayer,'sabah')
   assert.equal(saveSession({},blocked),false)
+})
+
+
+test('daily progress resets while an active reading survives midnight', () => {
+  const stale={day:'2026-01-01',index:3,counts:{tesbih:5},done:true,target:100}
+  assert.equal(progressForDay('sabah',stale,'2026-01-02').index,0)
+  assert.equal(progressForDay('sabah',stale,'2026-01-02',true).counts.tesbih,5)
+  const data={prayer:'sabah',screen:'read',progress:{sabah:stale,ogle:stale}}
+  const active=parseSession(data,'2026-01-02')
+  assert.equal(active.progress.sabah.index,3)
+  assert.equal(active.progress.ogle.index,0)
+  assert.equal(parseSession({...data,screen:'home'},'2026-01-02').progress.sabah.index,0)
 })

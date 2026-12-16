@@ -11,10 +11,11 @@ import readings from '../data/quran-transliteration.json'
 import { LANGS, translateFor } from '../lib/i18n.js'
 import { createBeadScene } from './bead-scene.js'
 import { dragFraction, commitsDrag } from './swipe.js'
-import { PRAYERS, THEMES, loadSession, saveSession } from './session.js'
+import { PRAYERS, THEMES, loadSession, saveSession, localDay, progressForDay } from './session.js'
 import { message } from './messages.js'
 import PrayerTimes from './PrayerTimes.jsx'
 import ExtraReading from './ExtraReading.jsx'
+import Reminders from './Reminders.jsx'
 import { counterVibration, counterAmplitude } from '../lib/counter-vibration.js'
 import { vibrate } from '../lib/vibration.js'
 import './next.css'
@@ -54,27 +55,33 @@ function Beads({ count, onCount, disabled, label }) {
 function App() {
   const [initial] = useState(loadSession)
   const [lang,setLang]=useState(initial.lang),[theme,setTheme]=useState(initial.theme),[screen,setScreen]=useState(initial.screen),[prayer,setPrayer]=useState(initial.prayer)
-  const [index,setIndex]=useState(initial.progress[initial.prayer].index),[counts,setCounts]=useState(initial.progress[initial.prayer].counts),[target,setTarget]=useState(initial.progress[initial.prayer].target)
-  const [savedProgress,setSavedProgress]=useState(initial.progress),[vibration,setVibration]=useState(initial.vibration),[fontScale,setFontScale]=useState(initial.fontScale)
+  const [index,setIndex]=useState(initial.progress[initial.prayer].index),[counts,setCounts]=useState(initial.progress[initial.prayer].counts),[target,setTarget]=useState(initial.progress[initial.prayer].target),[progressDay,setProgressDay]=useState(initial.progress[initial.prayer].day),[done,setDone]=useState(initial.progress[initial.prayer].done),[day,setDay]=useState(localDay)
+  const [savedProgress,setSavedProgress]=useState(initial.progress),[vibration,setVibration]=useState(initial.vibration),[fontScale,setFontScale]=useState(initial.fontScale),[cityId,setCityId]=useState(initial.cityId),[onlineTimes,setOnlineTimes]=useState(initial.onlineTimes),[remindersEnabled,setRemindersEnabled]=useState(initial.remindersEnabled),[reminders,setReminders]=useState(initial.reminders)
   const [showMeaning,setShowMeaning]=useState(false),[showList,setShowList]=useState(false),[storageOk,setStorageOk]=useState(true),[returnScreen,setReturnScreen]=useState('home'),[extraReading,setExtraReading]=useState(null)
   const [systemDark,setSystemDark]=useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
-  const t=(key)=>translateFor(lang,key)
+  const t=(key,values)=>translateFor(lang,key,values)
   const m=(key)=>message(lang,key)
   const steps=useMemo(()=>getStepsFor(prayer,lang),[prayer,lang])
   const step=steps[Math.min(index,steps.length-1)], count=counts[step.id] ?? 0
   const stepTarget=step.id==='la-ilahe'?target:step.target ?? 1
   const effectiveTheme=theme==='system'?(systemDark?'dark':'light'):theme
   useEffect(()=>{ const m=window.matchMedia('(prefers-color-scheme: dark)');const h=(e)=>setSystemDark(e.matches);m.addEventListener?.('change',h);return ()=>m.removeEventListener?.('change',h) },[])
+  useEffect(()=>{const refresh=()=>setDay(localDay());const timer=window.setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}},[])
+  useEffect(()=>{
+    const active=screen==='read'||screen==='complete'||(screen==='settings'&&returnScreen!=='home')
+    if(active){if(progressDay!==day)setProgressDay(day);return}
+    if(progressDay!==day){const fresh=progressForDay(prayer,{index,counts,target,day:progressDay,done},day);setIndex(fresh.index);setCounts(fresh.counts);setTarget(fresh.target);setDone(fresh.done);setProgressDay(day)}
+  },[day,screen,returnScreen,progressDay,prayer,index,counts,target,done])
   useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'},[lang])
   useEffect(()=>{
-    const saved=saveSession({lang,theme,prayer,vibration,fontScale,screen:screen==='settings'?returnScreen:screen,progress:{...savedProgress,[prayer]:{index,counts,target}}})
+    const saved=saveSession({lang,theme,prayer,vibration,fontScale,cityId,onlineTimes,remindersEnabled,reminders,screen:screen==='settings'?returnScreen:screen,progress:{...savedProgress,[prayer]:{index,counts,target,day:progressDay,done}}})
     setStorageOk(saved)
-  },[lang,theme,prayer,vibration,fontScale,screen,returnScreen,savedProgress,index,counts,target])
+  },[lang,theme,prayer,vibration,fontScale,cityId,onlineTimes,remindersEnabled,reminders,screen,returnScreen,savedProgress,index,counts,target,progressDay,done])
   const changeStep=(i)=>{setIndex(Math.max(0,Math.min(steps.length-1,i)));setShowMeaning(false);setShowList(false);window.scrollTo(0,0)}
-  const choosePrayer=(id)=>{if(id===prayer)return;setSavedProgress(p=>({...p,[prayer]:{index,counts,target}}));const next=savedProgress[id];setPrayer(id);setIndex(next.index);setCounts(next.counts);setTarget(next.target)}
+  const choosePrayer=(id)=>{if(id===prayer)return;setSavedProgress(p=>({...p,[prayer]:{index,counts,target,day:progressDay,done}}));const next=progressForDay(id,savedProgress[id],localDay());setPrayer(id);setIndex(next.index);setCounts(next.counts);setTarget(next.target);setProgressDay(next.day);setDone(next.done)}
   const openSettings=()=>{if(screen==='settings')setScreen(returnScreen);else{setReturnScreen(screen);setScreen('settings')}}
   const countBead=()=>{if(count>=stepTarget)return;vibrate(counterVibration(count,stepTarget),vibration,counterAmplitude(count,stepTarget));setCounts(c=>({...c,[step.id]:Math.min(stepTarget,(c[step.id]??0)+1)}))}
-  const next=()=>{if(index<steps.length-1)changeStep(index+1);else setScreen('complete')}
+  const next=()=>{if(index<steps.length-1)changeStep(index+1);else{setDone(true);setScreen('complete')}}
   const lines=(value,klass,props={})=>Array.isArray(value)?value.map((line,i)=><p className={klass} key={i} {...props}>{line}</p>):value?<p className={klass} {...props}>{value}</p>:null
   const isFullSurah=step.quran && (step.quran.from??1)===1 && (step.quran.to??Infinity)>=(QURAN[String(step.quran.sura)]?.at(-1)?.[0]??Infinity) && step.quran.sura!==1
   const quranMeals=step.quran ? mealsOf(lang,step.quran.sura) ?? {} : {}
@@ -82,10 +89,11 @@ function App() {
   return <div className="nx" data-skin={effectiveTheme}>
     <header className="nx-top"><a href="../" className="nx-brand" aria-label={t('appTitle')}><span>☾</span><b>ruhi<small>TESBİHAT</small></b></a><span className="nx-edition">{m('edition')}</span><button onClick={openSettings} className="nx-link">{screen==='settings'?t('back'):t('settingsHeading')}</button></header>
     <p className="nx-warning" role="note">{m('warning')}</p>{!storageOk && <p className="nx-warning" role="alert">{m('storageError')}</p>}
-    {screen==='home' && <main className="nx-hero"><div className="nx-hero-image" aria-hidden="true"/><div className="nx-hero-content"><p className="nx-overline">RUHİ TESBİHAT</p><p lang="ar" dir="rtl" className="nx-basmala">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</p><h1>{m('headline')}<br/><em>{m('headlineEm')}</em></h1><div className="nx-prayers" role="group" aria-label={t('vakitPick')}>{PRAYERS.map(id=><button key={id} aria-pressed={prayer===id} onClick={()=>choosePrayer(id)}>{t('vakit'+id[0].toUpperCase()+id.slice(1))}</button>)}</div><button className="nx-primary" onClick={()=>setScreen('read')}>{t('startCta')} <span>↗</span></button></div></main>}
-    {screen==='home' && <PrayerTimes m={m} t={t}/>}
+    {screen==='home' && <main className="nx-hero"><div className="nx-hero-image" aria-hidden="true"/><div className="nx-hero-content"><p className="nx-overline">RUHİ TESBİHAT</p><p lang="ar" dir="rtl" className="nx-basmala">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</p><h1>{m('headline')}<br/><em>{m('headlineEm')}</em></h1><div className="nx-prayers" role="group" aria-label={t('vakitPick')}>{PRAYERS.map(id=><button key={id} aria-pressed={prayer===id} onClick={()=>choosePrayer(id)}>{t('vakit'+id[0].toUpperCase()+id.slice(1))}</button>)}</div><button className="nx-primary" onClick={()=>{const today=localDay();const current=progressForDay(prayer,{index,counts,target,day:progressDay,done},today);setIndex(current.index);setCounts(current.counts);setTarget(current.target);setProgressDay(current.day);setDone(current.done);setScreen(current.done?'complete':'read')}}>{t('startCta')} <span>↗</span></button></div></main>}
+    {screen==='home' && <PrayerTimes m={m} t={t} lang={lang} cityId={cityId} setCityId={setCityId} online={onlineTimes} setOnline={setOnlineTimes} choosePrayer={choosePrayer}/>}
+    <Reminders cityId={cityId} enabled={remindersEnabled} setEnabled={setRemindersEnabled} reminders={reminders} setReminders={setReminders} lang={lang} m={m} t={t} showSettings={screen==='settings'}/>
     {screen==='settings' && <main className="nx-page"><div className="nx-page-head"><button className="nx-link" onClick={()=>setScreen(returnScreen)}>← {t('back')}</button><h1>{t('settingsHeading')}</h1></div><section className="nx-paper nx-settings"><h2>{t('themeLabel')}</h2><div className="nx-options">{THEMES.map(id=><button key={id} aria-pressed={theme===id} onClick={()=>setTheme(id)}>{t(themeKey[id])}</button>)}</div><h2>{t('languageGroup')}</h2><div className="nx-options">{LANGS.map(l=><button key={l.id} lang={l.intl} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.name}</button>)}</div><h2>{m('vibration')}</h2><p className="nx-note">{m('vibrationHint')}</p><button type="button" className="nx-vibration" role="switch" aria-label={m('vibration')} aria-checked={vibration} onClick={()=>setVibration(v=>!v)}>{vibration?m('on'):m('off')}</button><p className="nx-note">{m('hint')}</p></section></main>}
-    {screen==='read' && <main className="nx-page"><div className="nx-page-head"><button className="nx-link" onClick={()=>setScreen('home')}>← {t('back')}</button><span>{index+1} / {steps.length}</span><button className="nx-link" onClick={()=>setShowList(!showList)}>{t('stepList')}</button></div>
+    {screen==='read' && <main className="nx-page"><div className="nx-page-head"><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>← {t('back')}</button><span>{index+1} / {steps.length}</span><button className="nx-link" onClick={()=>setShowList(!showList)}>{t('stepList')}</button></div>
       {showList && <nav className="nx-step-list" aria-label={t('stepList')}>{steps.map((item,i)=><button key={item.id} aria-current={i===index?'step':undefined} onClick={()=>changeStep(i)}><span>{i+1}</span> {item.title}</button>)}</nav>}
       <div className="nx-reading-controls"><button type="button" aria-label={t('fontSmall')} title={t('fontSmall')} onClick={()=>setFontScale(s=>Math.max(.75,Math.round((s-.15)*20)/20))}>A−</button><button type="button" aria-label={t('fontLarge')} title={t('fontLarge')} onClick={()=>setFontScale(s=>Math.min(1.6,Math.round((s+.15)*20)/20))}>A+</button></div>
       <article className="nx-paper" style={{'--read-scale':fontScale}}><div className="nx-meta"><span>{t('vakit'+prayer[0].toUpperCase()+prayer.slice(1))}</span><span>✳</span><span>{index+1} / {steps.length}</span></div><h1>{step.title}</h1><div className="nx-orn" aria-hidden="true">✦</div>{step.optional && <p className="nx-note">{t('optionalBadge')}</p>}{step.note && <p className="nx-note">{step.note}</p>}{lines(step.arabic,'nx-arabic',{lang:'ar',dir:'rtl'})}{verses.length>0 && <p className="nx-arabic" lang="ar" dir="rtl">{isFullSurah && <>{BASMALA}<br/></>}{verses.map(([n,ar])=><React.Fragment key={n}>{n===step.hotAyat && step.hotStep ? <button type="button" className="nx-ayah-hot" onClick={()=>setExtraReading(step.hotStep)} aria-label={`${t('ayahLabel')} ${n} — ${t('rizikCta')}`}>{ar} <span className="nx-verse">۝{n}</span> <small>{t('rizikCta')}</small></button> : <span className={step.highlightAyat?.includes(n)?'nx-ayah-highlight':undefined}>{ar} <span className="nx-verse">۝{n}</span></span>} </React.Fragment>)}</p>}{lines(step.latin,'nx-latin')}{step.quran && readings[String(step.quran.sura)] && <section className="nx-reading"><h2>{t('latinReading')}</h2><p>{t('latinReadingNote')} {t('userReadingSource')} (q/k)</p>{[56,78].includes(step.quran.sura) && <p>{t('readingVariantsNote')}</p>}<p>{t('qReadingNote')}</p>{isFullSurah && <p lang="tr" dir="ltr">Bismillâhirrahmânirrahîm.</p>}<ol lang="tr" dir="ltr">{verses.map(([n])=><li key={n} value={n}>{readings[String(step.quran.sura)][n]} {n===step.hotAyat && step.hotStep && <button type="button" className="nx-reading-hot" onClick={()=>setExtraReading(step.hotStep)}>{t('rizikCta')}</button>}</li>)}</ol></section>}{(step.meaning || verses.length>0) && <div className="nx-meaning"><button aria-expanded={showMeaning} onClick={()=>setShowMeaning(!showMeaning)}>{step.meaningLanguage==='tr'?'Türkçe Anlamı':t('meaningToggle')} <span>{showMeaning?'−':'+'}</span></button>{showMeaning && (step.meaning ? lines(step.meaning,'nx-meaning-text') : verses.map(([n,,text])=><p key={n} className="nx-meaning-text">{n}. {quranMeals[n] ?? text}</p>))}</div>}</article>
@@ -93,7 +101,7 @@ function App() {
       {step.type==='counter' && count<stepTarget ? <section className="nx-counter"><div className="nx-counter-head"><div><small>{m('counter')}</small><h2>{step.title}</h2></div><div className="nx-number"><b>{count}</b> / {stepTarget}</div></div>{step.id==='la-ilahe' && <div className="nx-options">{[20,100,200].map(n=><button key={n} aria-pressed={target===n} onClick={()=>{setTarget(n);setCounts(c=>({...c,[step.id]:0}))}}>{n}×</button>)}</div>}<Beads count={count} label={`${t('count')}, ${count} / ${stepTarget}`} onCount={countBead}/></section> : <button className="nx-primary nx-continue" onClick={next}>{index===steps.length-1?t('doneLastAria'):t('readDoneAria')} <span>→</span></button>}
       <div className="nx-nav"><button disabled={index===0} onClick={()=>changeStep(index-1)}>← {t('back')}</button><button onClick={next}>{t('nextStep')} →</button></div>
     </main>}
-    {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><button className="nx-primary" onClick={()=>{setCounts({});setIndex(0);setScreen('home')}}>{t('restart')} →</button></div></main>}
+    {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>{t('back')}</button><button className="nx-primary" onClick={()=>{setCounts({});setIndex(0);setTarget(20);setDone(false);setProgressDay(localDay());setScreen('home')}}>{t('restart')} →</button></div></main>}
     {extraReading && <ExtraReading reading={extraReading==='rizik-duasi'?getRizikDuasi(lang):steps.find(item=>item.id===extraReading)} scale={fontScale} t={t} onClose={()=>setExtraReading(null)}/>}
     <footer className="nx-footer"><span>RUHİ TESBİHAT</span><span>{m('edition')}</span></footer>
   </div>
