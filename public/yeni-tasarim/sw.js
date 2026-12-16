@@ -23,3 +23,12 @@ self.addEventListener('fetch', event => {
   // Only prebuilt assets are handled. Other requests and the main app remain untouched.
   event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(request, { ignoreVary: true })) || fetch(request)))
 })
+self.addEventListener('notificationclick', event => {
+  if (!event.notification.tag.startsWith('ruhi-next-')) return
+  event.notification.close()
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+    const scope = self.registration.scope
+    const existing = clients.find(client => client.url.startsWith(scope))
+    return existing ? existing.focus() : self.clients.openWindow(scope)
+  }))
+})

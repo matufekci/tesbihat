@@ -1646,3 +1646,22 @@ test('automatic prayer detection follows chosen city without interrupting an act
   await expect(page.locator('.nx-meta')).toContainText('Yatsı')
   await context.close()
 })
+
+test('web reminder fires at selected delay with isolated prayer preferences', async ({browser})=>{
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
+  const page=await context.newPage()
+  await page.clock.install({time:new Date('2026-04-12T04:21:00+03:00')})
+  await page.addInitScript(()=>{
+    localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',reminders:{sabah:{enabled:true,delay:5},ogle:{enabled:false},ikindi:{enabled:false},aksam:{enabled:false},yatsi:{enabled:false}}}))
+    window.reminderMessages=[]
+    Object.defineProperty(window,'Notification',{configurable:true,value:class {static permission='granted';static async requestPermission(){return 'granted'};constructor(title,options){window.reminderMessages.push({title,body:options.body})}}})
+    Object.defineProperty(navigator.serviceWorker,'getRegistration',{configurable:true,value:async()=>undefined})
+  })
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  await page.getByRole('switch',{name:'Hatırlatmalar',exact:true}).click()
+  await page.clock.fastForward('01:01')
+  await expect.poll(()=>page.evaluate(()=>window.reminderMessages.length)).toBe(1)
+  expect((await page.evaluate(()=>window.reminderMessages))[0].body).toContain('Sabah')
+  await context.close()
+})
