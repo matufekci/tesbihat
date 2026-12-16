@@ -18,6 +18,12 @@ import { counterVibration, counterAmplitude } from '../lib/counter-vibration.js'
 import { vibrate } from '../lib/vibration.js'
 import './next.css'
 
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => { /* Preview remains usable online. */ })
+  })
+}
+
 const themeKey = { system:'themeSystem',dark:'themeDark',light:'themeLight',amoled:'themeAmoled',rose:'themeRose','rose-dark':'themeRoseDark' }
 
 function Beads({ count, onCount, disabled, label }) {
