@@ -17,7 +17,7 @@ export function upcomingReminders(date, times, reminders) {
   })
 }
 export default function Reminders({cityId,enabled,setEnabled,reminders,setReminders,lang,m,t,showSettings}) {
-  const [day,setDay]=useState(localDay), [error,setError]=useState('')
+  const [day,setDay]=useState(localDay), [error,setError]=useState(''),[health,setHealth]=useState(null),[revision,setRevision]=useState(0)
   const native=window.Capacitor?.isNativePlatform?.()===true
   const planner=window.Capacitor?.Plugins?.NextReminderPlanner
   const city=CITIES.find(c=>c.id===cityId), valid=!!city && matchingTimeZone(city.lat,city.lng)
@@ -49,9 +49,16 @@ export default function Reminders({cityId,enabled,setEnabled,reminders,setRemind
       title:t('notifTitle'),bodies:PRAYERS.map(id=>t('notifBody',{vakit:t('vakit'+id[0].toUpperCase()+id.slice(1))})),
       channelName:t('notifChannelName'),channelDescription:t('notifChannelDesc'),
     } : null
-    updateNativeReminders(planner,plan).then(()=>{if(alive)setError('')}).catch(()=>{if(alive)setError('schedule')})
+    updateNativeReminders(planner,plan).then(()=>{if(alive){setError('');setRevision(v=>v+1)}}).catch(()=>{if(alive)setError('schedule')})
     return ()=>{alive=false}
   },[native,planner,enabled,valid,city,reminders,lang,day]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{
+    if(!native || !planner || !showSettings)return undefined
+    let alive=true
+    const refresh=()=>planner.status().then(value=>{if(alive)setHealth(value)}).catch(()=>{if(alive)setHealth({unavailable:true})})
+    refresh();document.addEventListener('visibilitychange',refresh)
+    return ()=>{alive=false;document.removeEventListener('visibilitychange',refresh)}
+  },[native,planner,showSettings,enabled,valid,reminders,revision])
   const toggle=async()=>{
     setError('')
     if(enabled){setEnabled(false);return}
@@ -69,6 +76,7 @@ export default function Reminders({cityId,enabled,setEnabled,reminders,setRemind
     <button type="button" role="switch" className="nx-reminder-switch" aria-label={m('reminderState')} aria-checked={enabled} onClick={toggle}>{m(enabled?'on':'off')}</button>
     {error && <p role="alert">{m(error==='native'?'reminderNative':error==='city'?'reminderNeedCity':error==='schedule'?'reminderScheduleError':'reminderDenied')}</p>}
     {enabled && !valid && <p role="status">{m('reminderNeedCity')}</p>}
+    {native && planner && <details><summary>{t('healthTitle')}</summary>{!health ? <p>{t('healthLoading')}</p> : health.unavailable ? <p role="status">{t('healthUnavailable')}</p> : <div role="status"><p>{t('notificationPermissionLabel')}: {t(health.notificationsEnabled?'healthOn':'healthOff')}</p><p>{t('channelStatus')}: {t(health.channelEnabled?'healthOn':'healthOff')}</p><p>{t('exactStatus')}: {t(health.exactAllowed?'healthOn':'healthOff')}</p><p>{t('batteryStatus')}: {t(health.batteryUnrestricted?'batteryUnrestricted':'batteryRestricted')}</p><p>{t('nextReminder')}: {enabled && health.nextAt?new Intl.DateTimeFormat(undefined,{dateStyle:'short',timeStyle:'short'}).format(new Date(health.nextAt)):t('noneScheduled')}</p><p>{t('healthAndroidHint')}</p></div>}<button type="button" className="nx-reminder-switch" onClick={()=>planner.openAlarmSettings().catch(()=>setError('schedule'))}>{t('openAlarmSettings')}</button></details>}
     {enabled && PRAYERS.map(id=><div className="nx-reminder-row" key={id}><label htmlFor={`nx-delay-${id}`}>{label(id)}</label><select id={`nx-delay-${id}`} aria-label={`${label(id)} · ${t('reminderLabel')}`} disabled={!reminders[id].enabled} value={reminders[id].delay} onChange={e=>setReminders(r=>({...r,[id]:{...r[id],delay:Number(e.target.value)}}))}>{DELAYS.map(n=><option key={n} value={n}>{t('reminderOption',{m:n})}</option>)}</select><button type="button" className="nx-reminder-switch" role="switch" aria-label={`${label(id)} · ${m('reminderState')}`} aria-checked={reminders[id].enabled} onClick={()=>setReminders(r=>({...r,[id]:{...r[id],enabled:!r[id].enabled}}))}>{m(reminders[id].enabled?'on':'off')}</button></div>)}
   </section>
 }

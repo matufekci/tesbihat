@@ -161,7 +161,7 @@ public final class NextReminderScheduler {
 
     static synchronized long nextScheduled(Context context, long now) {
         SharedPreferences p = prefs(context);
-        if (!p.getBoolean("enabled", false)) return 0;
+        if (!p.getBoolean("enabled", false) || !TimeZone.getDefault().getID().equals(p.getString("configuredZone", ""))) return 0;
         long next = Long.MAX_VALUE;
         for (int i = 0; i < COUNT; i++) {
             long at = p.getLong("scheduled." + i, 0);

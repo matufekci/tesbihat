@@ -17,6 +17,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Opt-in separate install for the new UI; never replaces the original app.
+            if (project.hasProperty("previewSeparate")) applicationIdSuffix ".preview"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
