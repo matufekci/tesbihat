@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { offlineTimes, locationTimeZone, fetchTimes, minutesOf, nowMinutes } from '../lib/prayer.js'
+import { offlineTimes, locationTimeZone, fetchTimes, minutesOf, nowMinutes, timeUntilVakitEnds } from '../lib/prayer.js'
 import { CITIES } from '../data/cities.js'
 import { localDay } from './session.js'
 
@@ -18,8 +18,8 @@ export function detectPrayer(times, now) {
   for(let i=values.length-1;i>=0;i--) if(current>=values[i]) return ORDER[i][0]
   return 'yatsi'
 }
-export default function PrayerTimes({ m, t, lang, cityId, setCityId, online, setOnline, auto, choosePrayer, chooseManual }) {
-  const [gps,setGps]=useState(null), [status,setStatus]=useState('idle'), [expanded,setExpanded]=useState(false), [now,setNow]=useState(()=>new Date()), [result,setResult]=useState(null)
+export default function PrayerTimes({ m, t, lang, cityId, setCityId, gps, setGps, online, setOnline, auto, choosePrayer, chooseManual }) {
+  const [status,setStatus]=useState('idle'), [expanded,setExpanded]=useState(false), [now,setNow]=useState(()=>new Date()), [result,setResult]=useState(null)
   const location=gps ?? CITIES.find(city=>city.id===cityId) ?? null
   const zoneOk=!!location && matchingTimeZone(location.lat,location.lng)
   const key=location ? `${location.lat},${location.lng}:${localDay(now)}:${lang}` : ''
@@ -47,6 +47,9 @@ export default function PrayerTimes({ m, t, lang, cityId, setCityId, online, set
   const offline=zoneOk ? offlineTimes(now,location.lat,location.lng) : null
   const current=online && result?.key===key && zoneOk ? result : {timings:offline,source:'offline'}
   const times=current.timings
+  const tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)
+  const tomorrowTimes=zoneOk ? offlineTimes(tomorrow,location.lat,location.lng) : null
+  const remaining=timeUntilVakitEnds(times,tomorrowTimes,now)
   const detected=times && detectPrayer(times,now)
   useEffect(()=>{if(auto && detected)choosePrayer(detected)},[auto,detected]) // eslint-disable-line react-hooks/exhaustive-deps
   const label=id=>id==='imsak'?m('imsak'):id==='sunrise'?m('sunrise'):t('vakit'+id[0].toUpperCase()+id.slice(1))
@@ -59,7 +62,7 @@ export default function PrayerTimes({ m, t, lang, cityId, setCityId, online, set
       <p><button type="button" role="switch" aria-label={m('onlineChoice')} aria-checked={online} className="nx-times-action" onClick={()=>{setResult(null);setOnline(!online)}}>{m('onlineChoice')}: {m(online?'on':'off')}</button></p><p>{m('onlinePrivacy')}</p>
       {['unsupported','denied','timezone'].includes(status) && <p role="alert">{m('location_'+status)}</p>}
       {location && !zoneOk && <p role="alert">{m('location_timezone')}</p>}
-      {times && <><p>{m('calculatedFor')} {new Intl.DateTimeFormat(undefined,{dateStyle:'long'}).format(now)} · {t(current.source==='aladhan'?'sourceOnline':'sourceOffline')}</p><dl>{TIMES.map(([id,timeKey])=><div key={timeKey}><dt>{label(id)}</dt><dd>{times[timeKey] ?? '—'}</dd></div>)}</dl><p>{m('missingTimes')}</p><p>{detected?`${m('detected')} ${label(detected)}`:m('unknownPrayer')}</p>{detected && <button type="button" className="nx-times-action" onClick={()=>chooseManual(detected)}>{m('detectPrayer')}</button>}</>}
+      {times && <><p>{m('calculatedFor')} {new Intl.DateTimeFormat(undefined,{dateStyle:'long'}).format(now)} · {t(current.source==='aladhan'?'sourceOnline':'sourceOffline')}</p><dl>{TIMES.map(([id,timeKey])=><div key={timeKey}><dt>{label(id)}</dt><dd>{times[timeKey] ?? '—'}</dd></div>)}</dl><p>{remaining==='afterSunrise'?t('noPrayerCountdown'):remaining?t('timeUntilPrayerEnd',{time:remaining}):t('timeUnavailable')}</p><p>{m('missingTimes')}</p><p>{detected?`${m('detected')} ${label(detected)}`:m('unknownPrayer')}</p>{detected && <button type="button" className="nx-times-action" onClick={()=>chooseManual(detected)}>{m('detectPrayer')}</button>}</>}
     </div>}
   </section>
 }

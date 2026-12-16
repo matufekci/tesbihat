@@ -36,3 +36,11 @@ test('daily progress resets while an active reading survives midnight', () => {
   assert.equal(active.progress.ogle.index,0)
   assert.equal(parseSession({...data,screen:'home'},'2026-01-02').progress.sabah.index,0)
 })
+
+test('preview validates location and sound and persists them independently', () => {
+  assert.equal(parseSession({}).sound, true)
+  assert.equal(parseSession({sound:false}).sound, false)
+  assert.deepEqual(parseSession({gps:{lat:37.9144,lng:40.2306}}).gps, {lat:37.9144,lng:40.2306})
+  assert.equal(parseSession({gps:{lat:91,lng:40}}).gps, null)
+  assert.equal(parseSession({gps:{lat:'37',lng:40}}).gps, null)
+})

@@ -16,11 +16,11 @@ export function upcomingReminders(date, times, reminders) {
     return when.getTime()>date.getTime()?[{id,when}]:[]
   })
 }
-export default function Reminders({cityId,enabled,setEnabled,reminders,setReminders,lang,m,t,showSettings}) {
+export default function Reminders({cityId,gps,enabled,setEnabled,reminders,setReminders,lang,m,t,showSettings}) {
   const [day,setDay]=useState(localDay), [error,setError]=useState(''),[health,setHealth]=useState(null),[revision,setRevision]=useState(0)
   const native=window.Capacitor?.isNativePlatform?.()===true
   const planner=window.Capacitor?.Plugins?.NextReminderPlanner
-  const city=CITIES.find(c=>c.id===cityId), valid=!!city && matchingTimeZone(city.lat,city.lng)
+  const city=gps ?? CITIES.find(c=>c.id===cityId), valid=!!city && matchingTimeZone(city.lat,city.lng)
   useEffect(()=>{const tick=()=>setDay(localDay());const timer=window.setInterval(tick,60000);document.addEventListener('visibilitychange',tick);return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',tick)}},[])
   useEffect(()=>{
     if(!enabled || native || !valid || !('Notification' in window) || Notification.permission!=='granted') return undefined

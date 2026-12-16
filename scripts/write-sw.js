@@ -32,7 +32,7 @@ console.log(`Service worker cache: tesbihat-v${version}, ${assets.length} assets
 // A separate scope and cache for the preview. Walk the Vite graph so only its
 // own entry, shared imports, styles and referenced fonts/images are downloaded.
 const manifest = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'))
-const previewFiles = new Set(['yeni-tasarim/index.html', 'prototip-3d/vendor/three.module.min.js'])
+const previewFiles = new Set(['yeni-tasarim/index.html', 'yeni-tasarim/manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'prototip-3d/vendor/three.module.min.js'])
 const visited = new Set()
 function collect(key) {
   if (visited.has(key)) return

@@ -1480,7 +1480,7 @@ test('new interface resumes isolated per-prayer progress and waits for confirmat
   expect(await page.evaluate(()=>localStorage.getItem('tesbihat.activeVakit'))).toBe('original-sentinel')
 })
 
-test('new interface calculates optional location times locally without changing prayer or storing location', async ({ browser }) => {
+test('new interface stores and forgets an optional GPS location without changing prayer', async ({ browser }) => {
   const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul',geolocation:{latitude:37.9144,longitude:40.2306},permissions:['geolocation']})
   const page=await context.newPage()
   const external=[]
@@ -1493,12 +1493,14 @@ test('new interface calculates optional location times locally without changing 
   await expect(summary.locator('dl div')).toHaveCount(6)
   await expect(summary.locator('dd').first()).toHaveText(/\d\d:\d\d/)
   await expect(page.getByRole('button',{name:'Sabah',exact:true})).toHaveAttribute('aria-pressed','true')
-  const stored=await page.evaluate(()=>localStorage.getItem('ruhi.next.preview.v1'))
-  expect(stored).not.toContain('37.9144')
-  expect(stored).not.toContain('40.2306')
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).gps)).toEqual({lat:37.9144,lng:40.2306})
+  await page.reload()
+  await summary.getByRole('button',{name:'Vakit ve konum özeti'}).click()
+  await expect(summary.locator('dl div')).toHaveCount(6)
   expect(external).toEqual([])
   await summary.getByRole('button',{name:'Konumu unut'}).click()
   await expect(summary.locator('dl')).toHaveCount(0)
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).gps)).toBeNull()
   await context.close()
 })
 
@@ -1686,4 +1688,23 @@ test('native preview configures only its own reminder planner and can cancel it'
   await page.getByRole('switch',{name:'Hatırlatmalar',exact:true}).click()
   await expect.poll(()=>page.evaluate(()=>window.nextPlannerCalls.at(-1).method)).toBe('cancel')
   await context.close()
+})
+
+test('new preview retains sound preference and displays counter progress in the step list', async ({page}) => {
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  const sound=page.getByRole('switch',{name:'Sayaç sesi',exact:true})
+  await sound.click()
+  await expect(sound).toHaveAttribute('aria-checked','false')
+  await page.reload()
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  await expect(sound).toHaveAttribute('aria-checked','false')
+  await page.getByRole('button',{name:/Geri/}).first().click()
+  await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+  await page.locator('.nx-beads').click()
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  const list=page.getByRole('navigation',{name:'Adım Listesi'})
+  await list.getByRole('button',{name:/Selâm Zikri/}).click()
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  await expect(list.getByRole('button',{name:/İstiğfar/})).toContainText('1/3')
 })
