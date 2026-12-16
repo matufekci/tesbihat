@@ -25,3 +25,5 @@
 .nx[data-skin='light']{background:radial-gradient(ellipse at 15% 0,#d5dfce,transparent 37%),var(--bg)}
 .nx[data-skin='rose']{background:radial-gradient(ellipse at 15% 0,#ead3d1,transparent 37%),var(--bg)}
 @media(max-width:400px){.nx-nav button{font-size:clamp(11px,3.3vw,14px);padding-inline:7px}}
+/* Android WebView's default tap highlight paints a blue rectangle over the beads. */
+.nx-beads { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
