@@ -1708,3 +1708,56 @@ test('new preview retains sound preference and displays counter progress in the 
   await page.getByRole('button',{name:'Adım Listesi'}).click()
   await expect(list.getByRole('button',{name:/İstiğfar/})).toContainText('1/3')
 })
+
+test('preview resets only the current repeated dhikr, even after its target, and saves it', async ({page}) => {
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+  const reset=page.getByRole('button',{name:'Sıfırla',exact:true})
+  await expect(reset).toBeDisabled()
+  await page.locator('.nx-beads').click()
+  await expect(reset).toBeEnabled()
+  await page.getByRole('button',{name:'Sonraki adıma geç',exact:false}).click()
+  await expect(reset).toHaveCount(0)
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  await page.getByRole('navigation',{name:'Adım Listesi'}).getByRole('button',{name:/Sübhânallâh/}).click()
+  await page.locator('.nx-beads').click()
+  await reset.click()
+  await expect(page.locator('.nx-number b')).toHaveText('0')
+  await page.reload()
+  await expect(page.locator('.nx-number b')).toHaveText('0')
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  const list=page.getByRole('navigation',{name:'Adım Listesi'})
+  await expect(list.getByRole('button',{name:/İstiğfar/})).toContainText('1/3')
+  await list.getByRole('button',{name:/İstiğfar/}).click()
+  await page.locator('.nx-beads').click();await page.locator('.nx-beads').click()
+  await expect(page.getByRole('button',{name:/Okudum — Devam/})).toBeVisible()
+  await reset.click()
+  await expect(page.locator('.nx-number b')).toHaveText('0')
+  await expect(page.getByRole('button',{name:/Okudum — Devam/})).toHaveCount(0)
+})
+
+test('all preview themes use readable selected controls on mobile', async ({page}) => {
+  await page.setViewportSize({width:320,height:700})
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  const contrast = await page.evaluate(() => {
+    const channel = n => { n/=255;return n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4 }
+    const lum = color => { const rgb=color.match(/\d+/g).map(Number);return .2126*channel(rgb[0])+.7152*channel(rgb[1])+.0722*channel(rgb[2]) }
+    window.testContrast = el => { const css=window.getComputedStyle(el), a=lum(css.color),b=lum(css.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05) }
+    return true
+  })
+  expect(contrast).toBe(true)
+  for (const label of ['Koyu','Açık','AMOLED','Gül Kurusu','Koyu Gül Kurusu']) {
+    const button=page.getByRole('button',{name:label,exact:true})
+    await button.click()
+    expect(await button.evaluate(el=>window.testContrast(el))).toBeGreaterThanOrEqual(4.5)
+    const lang=page.getByRole('button',{name:'Türkçe',exact:true})
+    expect(await lang.evaluate(el=>window.testContrast(el))).toBeGreaterThanOrEqual(4.5)
+    const sound=page.getByRole('switch',{name:'Sayaç sesi',exact:true})
+    expect(await sound.evaluate(el=>window.testContrast(el))).toBeGreaterThanOrEqual(4.5)
+  }
+  await page.getByRole('button',{name:/Geri/}).first().click()
+  const selectedPrayer=page.getByRole('button',{name:'Sabah',exact:true})
+  expect(await selectedPrayer.evaluate(el=>window.testContrast(el))).toBeGreaterThanOrEqual(4.5)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true)
+})
