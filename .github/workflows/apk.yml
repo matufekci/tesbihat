@@ -48,6 +48,9 @@ jobs:
           chmod +x ./gradlew
           if [ "${{ inputs.previewSeparate }}" = "true" ]; then
             ./gradlew testDebugUnitTest assembleDebug -PpreviewSeparate --no-daemon
+            manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
+            test -n "$manifest"
+            grep -q 'package="com.matufekci.tesbihat.preview"' "$manifest"
           else
             ./gradlew testDebugUnitTest assembleDebug --no-daemon
           fi

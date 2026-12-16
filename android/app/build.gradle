@@ -5,6 +5,7 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.matufekci.tesbihat"
+        manifestPlaceholders = [mainActivityEnabled: project.hasProperty("previewSeparate") ? "false" : "true"]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 26
