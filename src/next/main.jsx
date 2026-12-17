@@ -57,9 +57,34 @@ function Beads({ count, onCount, disabled, label }) {
   </button>
 }
 
+function StepListDialog({steps,index,counts,target,t,onClose,onSelect,returnFocus}) {
+  const dialogRef=useRef(null),closeRef=useRef(null)
+  useEffect(()=>{
+    const dialog=dialogRef.current, opener=returnFocus.current
+    dialog.showModal();closeRef.current?.focus()
+    return ()=>{dialog.close();opener?.focus()}
+  },[returnFocus])
+  const trap=event=>{
+    if(event.key!=='Tab')return
+    const buttons=[...dialogRef.current.querySelectorAll('button:not(:disabled)')]
+    const first=buttons[0],last=buttons.at(-1)
+    if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus()}
+    else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus()}
+  }
+  return <dialog ref={dialogRef} className="nx-step-dialog" aria-labelledby="nx-step-title" onCancel={event=>{event.preventDefault();onClose()}} onKeyDown={trap}>
+    <div className="nx-step-dialog-head"><h2 id="nx-step-title">{t('stepList')}</h2><button ref={closeRef} type="button" className="nx-extra-close" aria-label={t('close')} onClick={onClose}>×</button></div>
+    <nav className="nx-step-list" aria-label={t('stepList')}>{steps.map((item,i)=><button key={item.id} aria-current={i===index?'step':undefined} onClick={()=>onSelect(i)}><span>{i+1}</span> {item.title} {i===index?t('stepCurrent'):item.type==='counter'?`${counts[item.id]??0}/${item.id==='la-ilahe'?target:item.target??1}`:''}</button>)}</nav>
+  </dialog>
+}
+
+function CounterProgress({count,target}) {
+  const fraction=Math.max(0,Math.min(1,count/target))
+  return <div className="nx-number"><svg className="nx-count-ring" viewBox="0 0 48 48" aria-hidden="true"><circle className="nx-count-track" cx="24" cy="24" r="21"/><circle className="nx-count-value" cx="24" cy="24" r="21" pathLength="1" strokeDasharray="1" strokeDashoffset={1-fraction}/></svg><span><b>{count}</b> / {target}</span></div>
+}
+
 function App() {
   const [initial] = useState(loadSession)
-  const readingScroll=useRef(null),listButton=useRef(null),listRef=useRef(null),touchStart=useRef(null)
+  const readingScroll=useRef(null),listButton=useRef(null),touchStart=useRef(null)
   const [scrollCue,setScrollCue]=useState(false)
   const [lang,setLang]=useState(initial.lang),[theme,setTheme]=useState(initial.theme),[screen,setScreen]=useState(initial.screen),[prayer,setPrayer]=useState(initial.prayer)
   const [index,setIndex]=useState(initial.progress[initial.prayer].index),[counts,setCounts]=useState(initial.progress[initial.prayer].counts),[target,setTarget]=useState(initial.progress[initial.prayer].target),[progressDay,setProgressDay]=useState(initial.progress[initial.prayer].day),[done,setDone]=useState(initial.progress[initial.prayer].done),[day,setDay]=useState(localDay)
@@ -98,13 +123,6 @@ function App() {
     observer?.observe(node);if(node.firstElementChild)observer?.observe(node.firstElementChild)
     return ()=>{node.removeEventListener('scroll',update);window.removeEventListener('resize',update);observer?.disconnect()}
   },[screen,index,fontScale,showMeaning,showList])
-  useEffect(()=>{
-    if(!showList)return undefined
-    listRef.current?.querySelector('button')?.focus()
-    const onKey=event=>{if(event.key==='Escape'){event.preventDefault();setShowList(false);listButton.current?.focus()}}
-    document.addEventListener('keydown',onKey)
-    return ()=>document.removeEventListener('keydown',onKey)
-  },[showList])
   const changeStep=(i)=>{setIndex(Math.max(0,Math.min(steps.length-1,i)));setShowMeaning(false);setShowList(false);readingScroll.current?.scrollTo(0,0);window.scrollTo(0,0)}
   const choosePrayer=(id)=>{if(id===prayer)return;setSavedProgress(p=>({...p,[prayer]:{index,counts,target,day:progressDay,done}}));const next=progressForDay(id,savedProgress[id],localDay());setPrayer(id);setIndex(next.index);setCounts(next.counts);setTarget(next.target);setProgressDay(next.day);setDone(next.done)}
   const openSettings=()=>{if(screen==='settings')setScreen(returnScreen);else{setReturnScreen(screen);setScreen('settings')}}
@@ -112,7 +130,7 @@ function App() {
   const next=()=>{if(index<steps.length-1)changeStep(index+1);else{chime(sound);vibrate([40,80,40,80,160],vibration);setCelebrating(true);setDone(true);setScreen('complete')}}
   const beginSwipe=event=>{const touch=event.touches?.[0];if(!touch || event.touches.length!==1 || event.target.closest('button,a,input,select,textarea,[role="button"]') || touch.clientX<24 || touch.clientX>window.innerWidth-24){touchStart.current=null;return}touchStart.current={x:touch.clientX,y:touch.clientY,time:Date.now()}}
   const endSwipe=event=>{const start=touchStart.current;touchStart.current=null;const touch=event.changedTouches?.[0];if(!start||!touch)return;const dx=touch.clientX-start.x,dy=touch.clientY-start.y;if(Math.abs(dx)<64||Math.abs(dx)<Math.abs(dy)*1.25||Date.now()-start.time>900)return;if((dx>0)===(lang==='ar'))next();else changeStep(index-1)}
-  const closeList=()=>{setShowList(false);listButton.current?.focus()}
+  const closeList=()=>setShowList(false)
   const section=index<COMMON_STEPS.length?t('sectionCommon'):index===steps.length-1?t('sectionClosing'):lang==='tr'?t('specialSection'+prayer[0].toUpperCase()+prayer.slice(1)):t('specialSection',{vakit:t('vakit'+prayer[0].toUpperCase()+prayer.slice(1))})
   const lines=(value,klass,props={})=>Array.isArray(value)?value.map((line,i)=><p className={klass} key={i} {...props}>{step.id==='salavat'?highlightSalavat(line,klass==='nx-arabic'):line}</p>):value?<p className={klass} {...props}>{step.id==='salavat'?highlightSalavat(value,klass==='nx-arabic'):value}</p>:null
   const isFullSurah=step.quran && (step.quran.from??1)===1 && (step.quran.to??Infinity)>=(QURAN[String(step.quran.sura)]?.at(-1)?.[0]??Infinity) && step.quran.sura!==1
@@ -129,19 +147,20 @@ function App() {
     <Reminders schedule={schedule} cityId={cityId} gps={gps} enabled={remindersEnabled} setEnabled={setRemindersEnabled} reminders={reminders} setReminders={setReminders} lang={lang} m={m} t={t} showSettings={screen==='settings'}/>
     {screen==='settings' && <main className="nx-page"><div className="nx-page-head"><button className="nx-link" onClick={()=>setScreen(returnScreen)}>← {t('back')}</button><h1>{t('settingsHeading')}</h1></div><section className="nx-paper nx-settings"><h2>{t('themeLabel')}</h2><div className="nx-options">{THEMES.map(id=><button key={id} aria-pressed={theme===id} onClick={()=>setTheme(id)}>{t(themeKey[id])}</button>)}</div><h2>{t('languageGroup')}</h2><div className="nx-options">{LANGS.map(l=><button key={l.id} lang={l.intl} aria-pressed={lang===l.id} onClick={()=>setLang(l.id)}>{l.name}</button>)}</div><h2>{t('soundLabel')}</h2><p className="nx-note">{m('completionSoundHint')}</p><button type="button" className="nx-vibration" role="switch" aria-label={t('soundLabel')} aria-checked={sound} onClick={()=>setSound(v=>!v)}>{sound?m('on'):m('off')}</button><h2>{m('vibration')}</h2><p className="nx-note">{m('vibrationHint')}</p><button type="button" className="nx-vibration" role="switch" aria-label={m('vibration')} aria-checked={vibration} onClick={()=>setVibration(v=>!v)}>{vibration?m('on'):m('off')}</button><p className="nx-note">{m('hint')}</p></section></main>}
     {screen==='read' && <main className="nx-page nx-read-page"><div className="nx-page-head"><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>← {t('back')}</button><span>{index+1} / {steps.length}</span><button ref={listButton} className="nx-link" onClick={()=>setShowList(!showList)} aria-expanded={showList}>{t('stepList')}</button><button className="nx-link nx-read-settings" onClick={openSettings}>{t('settingsHeading')}</button></div>
-      <div ref={readingScroll} className="nx-read-scroll" tabIndex="0" onTouchStart={beginSwipe} onTouchEnd={endSwipe} onTouchCancel={()=>{touchStart.current=null}} onKeyDown={event=>{if(event.key==='Escape' && showList){event.stopPropagation();closeList()}}}>
-      {showList && <nav ref={listRef} className="nx-step-list" aria-label={t('stepList')}>{steps.map((item,i)=><button key={item.id} aria-current={i===index?'step':undefined} onClick={()=>{changeStep(i);listButton.current?.focus()}}><span>{i+1}</span> {item.title} {i===index ? t('stepCurrent') : item.type==='counter' ? `${counts[item.id]??0}/${item.id==='la-ilahe'?target:item.target??1}` : ''}</button>)}</nav>}
+      <div ref={readingScroll} className="nx-read-scroll" tabIndex="0" onTouchStart={beginSwipe} onTouchEnd={endSwipe} onTouchCancel={()=>{touchStart.current=null}}>
+
       <div className="nx-reading-controls"><button type="button" aria-label={t('fontSmall')} title={t('fontSmall')} onClick={()=>setFontScale(s=>Math.max(.75,Math.round((s-.15)*20)/20))}>A−</button><button type="button" aria-label={t('fontLarge')} title={t('fontLarge')} onClick={()=>setFontScale(s=>Math.min(1.6,Math.round((s+.15)*20)/20))}>A+</button></div>
       <article className="nx-paper" style={{'--read-scale':fontScale}}><div className="nx-meta"><span>{t('vakit'+prayer[0].toUpperCase()+prayer.slice(1))}</span><span>✳</span><span>{index+1} / {steps.length}</span></div><p className="nx-section">{section}</p><h1>{step.title}</h1><div className="nx-orn" aria-hidden="true">✦</div>{step.optional && <p className="nx-note">{t('optionalBadge')}</p>}{step.note && <p className="nx-note">{step.note}</p>}{lines(step.arabic,'nx-arabic',{lang:'ar',dir:'rtl'})}{verses.length>0 && <p className="nx-arabic" role="region" aria-label={t('quranAria')} lang="ar" dir="rtl">{isFullSurah && <>{BASMALA}<br/></>}{verses.map(([n,ar])=><React.Fragment key={n}>{n===step.hotAyat && step.hotStep ? <button type="button" className="nx-ayah-hot" onClick={()=>setExtraReading(step.hotStep)} aria-label={`${t('ayahLabel')} ${n} — ${t('rizikCta')}`}>{ar} <span className="nx-verse" aria-label={`${t('ayahLabel')} ${n}`}>۝{String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)])}</span> <small>{t('rizikCta')}</small></button> : <span className={step.highlightAyat?.includes(n)?'nx-ayah-highlight':undefined}>{ar} <span className="nx-verse" aria-label={`${t('ayahLabel')} ${n}`}>۝{String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)])}</span></span>} </React.Fragment>)}</p>}{lines(step.latin,'nx-latin')}{step.id==='fatiha-ruh' && <><p className="nx-note">{t('latinReadingNote')} {t('userReadingSource')}</p><p className="nx-note">{t('qReadingNote')}</p></>}{step.quran && readings[String(step.quran.sura)] && <section className="nx-reading"><h2>{t('latinReading')}</h2><p>{t('latinReadingNote')} {t('userReadingSource')} (q/k)</p>{[56,78].includes(step.quran.sura) && <p>{t('readingVariantsNote')}</p>}<p>{t('qReadingNote')}</p>{isFullSurah && <p lang="tr" dir="ltr">Bismillâhirrahmânirrahîm.</p>}<ol lang="tr" dir="ltr">{verses.map(([n])=><li key={n} value={n}>{readings[String(step.quran.sura)][n]} {n===step.hotAyat && step.hotStep && <button type="button" className="nx-reading-hot" onClick={()=>setExtraReading(step.hotStep)}>{t('rizikCta')}</button>}</li>)}</ol></section>}{(step.meaning || verses.length>0) && <div className="nx-meaning"><button aria-expanded={showMeaning} onClick={()=>setShowMeaning(!showMeaning)}>{step.meaningLanguage==='tr'?'Türkçe Anlamı':t('meaningToggle')} <span>{showMeaning?'−':'+'}</span></button>{showMeaning && (step.meaning ? lines(step.meaning,'nx-meaning-text') : verses.map(([n,,text])=><p key={n} className="nx-meaning-text">{n}. {quranMeals[n] ?? text}</p>))}</div>}</article>
       </div>
       <div className="nx-read-dock">
       {scrollCue && <button type="button" className="nx-scroll-cue" onClick={()=>readingScroll.current?.scrollBy({top:Math.max(180,readingScroll.current.clientHeight*.72),behavior:'smooth'})} aria-label={t('scrollForMore')} title={t('scrollForMore')}>↓</button>}
       {step.type==='counter' && <span className="nx-sr-only" role="status" aria-live="polite" aria-atomic="true">{t('count')} {count} / {stepTarget}</span>}
-      {step.type==='counter' && count<stepTarget ? <section className="nx-counter"><div className="nx-counter-head"><div><small>{m('counter')}</small><h2>{step.title}</h2></div><div className="nx-number"><b>{count}</b> / {stepTarget}</div></div>{step.id==='la-ilahe' && <div className="nx-options">{[20,100,200].map(n=><button key={n} aria-pressed={target===n} onClick={()=>{setTarget(n);setCounts(c=>({...c,[step.id]:0}))}}>{n}×</button>)}</div>}<Beads count={count} label={`${t('count')}, ${count} / ${stepTarget}`} onCount={countBead}/></section> : <button className="nx-primary nx-continue" onClick={next}>{index===steps.length-1?t('doneLastAria'):t('readDoneAria')} <span>→</span></button>}
+      {step.type==='counter' && count<stepTarget ? <section className="nx-counter"><div className="nx-counter-head"><div><small>{m('counter')}</small><h2>{step.title}</h2></div><CounterProgress count={count} target={stepTarget}/></div>{step.id==='la-ilahe' && <div className="nx-options">{[20,100,200].map(n=><button key={n} aria-pressed={target===n} onClick={()=>{setTarget(n);setCounts(c=>({...c,[step.id]:0}))}}>{n}×</button>)}</div>}<Beads count={count} label={`${t('count')}, ${count} / ${stepTarget}`} onCount={countBead}/></section> : <button className="nx-primary nx-continue" onClick={next}>{index===steps.length-1?t('doneLastAria'):t('readDoneAria')} <span>→</span></button>}
       <div className="nx-nav"><button disabled={index===0} onClick={()=>changeStep(index-1)}>← {t('back')}</button>{step.type==='counter' && stepTarget>1 && <button type="button" disabled={count===0} onClick={()=>setCounts(c=>({...c,[step.id]:0}))}>{m('resetCounter')}</button>}<button onClick={next}>{t('nextStep')} →</button></div>
       </div>
     </main>}
     {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>{t('back')}</button><button className="nx-primary" onClick={()=>{setCounts({});setIndex(0);setTarget(20);setDone(false);setProgressDay(localDay());setScreen('home')}}>{t('restart')} →</button></div></main>}
+    {showList && screen==='read' && <StepListDialog steps={steps} index={index} counts={counts} target={target} t={t} returnFocus={listButton} onClose={closeList} onSelect={changeStep}/>}
     {setupOpen && <SetupGuide t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} setRemindersEnabled={setRemindersEnabled} onClose={()=>{setSetupComplete(true);setSetupOpen(false)}}/>}
     {extraReading && <ExtraReading reading={extraReading==='rizik-duasi'?getRizikDuasi(lang):steps.find(item=>item.id===extraReading)} scale={fontScale} setScale={setFontScale} t={t} onClose={()=>setExtraReading(null)}/>}
     {celebrating && <CompletionCelebration/>}

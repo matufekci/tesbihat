@@ -68,3 +68,12 @@
 .nx-extra-font{min-width:44px;min-height:44px;margin-inline-end:6px;border:1px solid var(--line);background:var(--shell);color:var(--ink);font-weight:700}
 .nx-setup-open{display:block;width:min(100%,1296px);margin:14px auto 0;min-height:44px;padding:8px 16px;background:var(--shell);border:1px solid var(--line);color:var(--ink);text-align:start}
 .nx-setup h2{font:26px Georgia}.nx-setup h3{font:22px Georgia}.nx-setup p{line-height:1.65}.nx-setup-nav{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+.nx-step-dialog{position:fixed;inset:0;width:min(100% - 24px,600px);max-width:600px;max-height:min(85dvh,720px);padding:18px;background:var(--shell);color:var(--ink);border:1px solid var(--line);border-radius:6px;overflow:auto}
+.nx-step-dialog::backdrop{background:#000b}
+.nx-step-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.nx-step-dialog-head h2{font:24px Georgia;margin:0}
+.nx-step-dialog .nx-step-list{max-height:none;margin:0}
+.nx-number{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.nx-count-ring{width:44px;height:44px;flex:none;transform:rotate(-90deg);fill:none;stroke-width:3}
+.nx-count-track{stroke:var(--line);opacity:.6}.nx-count-value{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .2s ease}
+@media(prefers-reduced-motion:reduce){.nx-count-value{transition:none}}
