@@ -58,7 +58,7 @@ export function loadSession(storage) {
     const saved=(storage ?? globalThis.localStorage)?.getItem(STORAGE_KEY)
     // Preserve every existing preview preference; match the original defaults only on first install.
     const firstVisit=saved === null || saved === undefined
-    return parseSession(firstVisit ? {cityId:'diyarbakir',autoPrayer:true,vibration:true,setupComplete:false} : JSON.parse(saved))
+    return parseSession(firstVisit ? {cityId:'diyarbakir',autoPrayer:true,vibration:true,onlineTimes:true,setupComplete:false} : JSON.parse(saved))
   }
   catch { return parseSession(null) }
 }

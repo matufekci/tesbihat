@@ -18,10 +18,10 @@ export function usePrayerTimes({ cityId, gps, online, lang }) {
   useEffect(()=>{
     if(!online || !valid)return undefined
     const controller=new AbortController();let alive=true
-    fetchTimes({lat:location.lat,lng:location.lng,date:now,lang,signal:controller.signal}).then(value=>{if(alive)setResult({key,...value})})
+    fetchTimes({lat:location.lat,lng:location.lng,date:now,lang,signal:controller.signal}).then(value=>{if(alive)setResult({key,...value,updatedAt:Date.now()})})
     return ()=>{alive=false;controller.abort()}
   },[key,online,valid]) // eslint-disable-line react-hooks/exhaustive-deps
-  const offline=useMemo(()=>valid ? offlineTimes(now,location.lat,location.lng) : null,[key,valid]) // eslint-disable-line react-hooks/exhaustive-deps
-  const current=online && result?.key===key && valid ? result : {timings:offline,source:'offline'}
-  return {now,location,valid,day,times:current.timings,source:current.source}
+  const offline=useMemo(()=>valid ? {timings:offlineTimes(now,location.lat,location.lng),source:'offline',updatedAt:Date.now()} : {timings:null,source:'offline',updatedAt:null},[key,valid]) // eslint-disable-line react-hooks/exhaustive-deps
+  const current=online && result?.key===key && valid ? result : offline
+  return {now,location,valid,day,times:current.timings,source:current.source,updatedAt:current.updatedAt}
 }

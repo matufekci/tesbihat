@@ -3,6 +3,8 @@ import { minutesOf } from '../lib/prayer.js'
 import { localDay, PRAYERS } from './session.js'
 import { notificationPermission } from '../lib/notify.js'
 import { updateNativeReminders } from './native-reminders.js'
+import { matchingTimeZone } from './timezone.js'
+import { CITIES } from '../data/cities.js'
 
 const KEYS=['Imsak','Dhuhr','Asr','Maghrib','Isha']
 const DELAYS=[5,10,15,20,30,45,60]
@@ -14,8 +16,8 @@ export function upcomingReminders(date, times, reminders) {
     return when.getTime()>date.getTime()?[{id,when}]:[]
   }).sort((a,b)=>a.when-b.when)
 }
-export default function Reminders({schedule,enabled,setEnabled,reminders,setReminders,lang,m,t,showSettings}) {
-  const [day,setDay]=useState(localDay), [error,setError]=useState(''),[health,setHealth]=useState(null),[revision,setRevision]=useState(0)
+export default function Reminders({schedule,cityId,setCityId,setGps,enabled,setEnabled,reminders,setReminders,lang,m,t,online,showHome,showSettings}) {
+  const [day,setDay]=useState(localDay), [error,setError]=useState(''),[health,setHealth]=useState(null),[revision,setRevision]=useState(0),[gpsStatus,setGpsStatus]=useState('')
   const native=window.Capacitor?.isNativePlatform?.()===true
   const planner=window.Capacitor?.Plugins?.NextReminderPlanner
   const {location:city,valid,times,source}=schedule
@@ -71,6 +73,25 @@ export default function Reminders({schedule,enabled,setEnabled,reminders,setRemi
     catch {setError('denied');return}
     setEnabled(true)
   }
+  const quickLocation=()=>{
+    if(!navigator.geolocation){setGpsStatus('unsupported');return}
+    setGpsStatus('loading')
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      const {latitude:lat,longitude:lng}=coords
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||!matchingTimeZone(lat,lng)){setGpsStatus('timezone');return}
+      setGps({lat,lng});setCityId('');setGpsStatus('ready')
+    },()=>setGpsStatus('denied'),{enableHighAccuracy:false,timeout:15000,maximumAge:300000})
+  }
+  if(showHome) return <details className="nx-times nx-quick-settings"><summary className="nx-times-toggle">{t('quickSettings')}</summary><div className="nx-times-content">
+    <label htmlFor="nx-quick-city">{m('chooseCity')}</label>{' '}<select id="nx-quick-city" value={cityId} onChange={event=>{setGps(null);setCityId(event.target.value);setGpsStatus('')}}><option value="">{m('noCity')}</option>{CITIES.map(city=><option key={city.id} value={city.id}>{city.name}</option>)}</select>
+    <button type="button" className="nx-times-action" onClick={quickLocation} disabled={gpsStatus==='loading'}>{gpsStatus==='loading'?m('locating'):m('useLocation')}</button>
+    {online && <p>{m('onlinePrivacy')}</p>}
+    {gpsStatus && gpsStatus!=='loading' && <p role={gpsStatus==='ready'?'status':'alert'}>{gpsStatus==='ready'?t('gpsOk'):m('location_'+gpsStatus)}</p>}
+    <div className="nx-reminder-row"><span>{m('reminderState')}</span><button type="button" className="nx-reminder-switch" role="switch" aria-label={m('reminderState')} aria-checked={enabled} onClick={toggle}>{m(enabled?'on':'off')}</button></div>
+    {error && <p role="alert">{m(error==='native'?'reminderNative':error==='city'?'reminderNeedCity':error==='schedule'?'reminderScheduleError':'reminderDenied')}</p>}
+    {enabled && !valid && <p role="status">{m('reminderNeedCity')}</p>}
+    {enabled && <label>{m('allReminders')} <select aria-label={m('allReminders')} value="" onChange={event=>{const delay=Number(event.target.value);setReminders(current=>Object.fromEntries(PRAYERS.map(id=>[id,{...current[id],delay}])))}}><option value="" disabled>{m('allReminders')}</option>{DELAYS.map(n=><option key={n} value={n}>{t('reminderOption',{m:n})}</option>)}</select></label>}
+  </div></details>
   if(!showSettings)return null
   const label=id=>t('vakit'+id[0].toUpperCase()+id.slice(1))
   const refresh=()=>native && planner && planner.status().then(setHealth).catch(()=>setHealth({unavailable:true}))

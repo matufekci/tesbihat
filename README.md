@@ -17,7 +17,7 @@ Beş vaktin ardından okunan zikir, salavât, dua ve sureler için sayaçlı, an
 - 🔤 Arapça metin + okunuş (yerel yazılar)
 - 📍 Vakitler: yaklaşık çevrimdışı astronomik hesap (anında) + internet varsa AlAdhan deneysel Diyanet yöntemiyle güncelleme; yerel yetkili takvimle karşılaştırın
 - 🔔 Vakit başına açılıp kapatılabilen ve gecikmesi seçilebilen hatırlatmalar; sağlık ekranı (web: sekme açıkken; Android: yerel alarm, teslimat garanti değildir)
-- 🔐 Yalnız çevrimdışı vakit hesabı seçeneği ve konum/saat dilimi uyarısı; çevrimiçi hesap seçili koordinatları AlAdhan’a gönderir. GPS yalnız istenirse alınır.
+- 🔐 Yalnız çevrimdışı vakit hesabı seçeneği ve konum/saat dilimi uyarısı; çevrimiçi hesap seçili koordinatları AlAdhan’a gönderir. GPS yalnız istenirse alınır. Yeni kurulumda çevrimiçi hesap varsayılan açıktır; mevcut tercihler korunur ve kapatılabilir.
 - 🌙 Koyu / açık / AMOLED / gül kurusu temalar · PWA kurulabilir · Android APK hazır
 
 ## Geliştirme

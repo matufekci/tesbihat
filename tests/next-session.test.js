@@ -48,9 +48,9 @@ test('preview validates location and sound and persists them independently', () 
 test('new preview installations use original defaults without overwriting existing choices', () => {
   const empty={getItem:()=>null}
   const fresh=loadSession(empty)
-  assert.equal(fresh.cityId,'diyarbakir');assert.equal(fresh.autoPrayer,true);assert.equal(fresh.vibration,true);assert.equal(fresh.setupComplete,false)
-  const existing=loadSession({getItem:()=>JSON.stringify({cityId:'',autoPrayer:false,vibration:false})})
-  assert.equal(existing.cityId,'');assert.equal(existing.autoPrayer,false);assert.equal(existing.vibration,false);assert.equal(existing.setupComplete,true)
+  assert.equal(fresh.cityId,'diyarbakir');assert.equal(fresh.onlineTimes,true);assert.equal(fresh.autoPrayer,true);assert.equal(fresh.vibration,true);assert.equal(fresh.setupComplete,false)
+  const existing=loadSession({getItem:()=>JSON.stringify({cityId:'',autoPrayer:false,vibration:false,onlineTimes:false})})
+  assert.equal(existing.cityId,'');assert.equal(existing.onlineTimes,false);assert.equal(existing.autoPrayer,false);assert.equal(existing.vibration,false);assert.equal(existing.setupComplete,true)
 })
 
 test('a count above a lowered target is preserved across persistence', () => {

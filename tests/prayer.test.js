@@ -144,3 +144,13 @@ test('polar dates return unavailable sunrise and sunset instead of fabricated ti
     }
   } finally { if (prior === undefined) delete process.env.TZ; else process.env.TZ = prior }
 })
+
+test('next prayer uses tomorrow imsak only after the last prayer and refuses incomplete days', async () => {
+  const {nextPrayer}=await import('../src/next/next-prayer.js')
+  const today={Imsak:'05:10',Dhuhr:'12:10',Asr:'15:20',Maghrib:'18:10',Isha:'19:40'}
+  const tomorrow={Imsak:'05:11'}
+  assert.deepEqual(nextPrayer(today,tomorrow,new Date(2026,0,1,15,20)),{id:'aksam',time:'18:10',tomorrow:false})
+  assert.deepEqual(nextPrayer(today,tomorrow,new Date(2026,0,1,23,0)),{id:'sabah',time:'05:11',tomorrow:true})
+  assert.equal(nextPrayer({...today,Asr:null},tomorrow,new Date(2026,0,1,23,0)),null)
+  assert.equal(nextPrayer(today,{Imsak:null},new Date(2026,0,1,23,0)),null)
+})
