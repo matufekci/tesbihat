@@ -39,25 +39,43 @@ public final class NextReminderScheduler {
 
     static synchronized void configure(Context context, double lat, double lng, int delay, String date,
                                        JSONArray minutes, String title, JSONArray bodies, String channelName,
-                                       String channelDescription, JSONArray enabled, JSONArray delays) throws JSONException {
+                                       String channelDescription, JSONArray enabled, JSONArray delays, String previousDate, JSONArray previousMinutes) throws JSONException {
         if ((Double.isNaN(lat) || Double.isInfinite(lat)) || lat < -90 || lat > 90 || (Double.isNaN(lng) || Double.isInfinite(lng)) || lng < -180 || lng > 180
                 || delay < 0 || delay > 1440 || minutes.length() != COUNT || bodies.length() != COUNT
                 || !date.matches("\\d{4}-\\d{2}-\\d{2}")) throw new IllegalArgumentException("Invalid reminder configuration");
         if ((enabled != null && enabled.length() != COUNT) || (delays != null && delays.length() != COUNT)) throw new IllegalArgumentException("Invalid per-prayer settings");
+        if (previousDate != null && !previousDate.matches("\\d{4}-\\d{2}-\\d{2}")) throw new IllegalArgumentException("Invalid previous date");
+        if (previousMinutes != null && (previousDate == null || previousMinutes.length() != COUNT)) throw new IllegalArgumentException("Invalid previous-day times");
+        SharedPreferences p = prefs(context);
+        // A restarted WebView may not have yesterday in memory; retain its last supplied
+        // times only when both location and time zone still match the saved plan.
+        if (previousDate != null && previousMinutes == null
+                && p.getLong("lat", 0) == Double.doubleToRawLongBits(lat)
+                && p.getLong("lng", 0) == Double.doubleToRawLongBits(lng)
+                && TimeZone.getDefault().getID().equals(p.getString("configuredZone", ""))) {
+            String key = previousDate.equals(p.getString("date", "")) ? "minutes"
+                    : previousDate.equals(p.getString("previousDate", "")) ? "previousMinutes" : "";
+            if (!key.isEmpty()) {
+                JSONArray old = new JSONArray(p.getString(key, "[]"));
+                if (old.length() == COUNT) previousMinutes = old;
+            }
+        }
         for (int i = 0; i < COUNT; i++) {
+            if (previousMinutes != null && !previousMinutes.isNull(i) && (previousMinutes.getInt(i) < 0 || previousMinutes.getInt(i) >= 1440)) throw new IllegalArgumentException("Invalid previous-day prayer time");
             if (enabled != null && !(enabled.get(i) instanceof Boolean)) throw new IllegalArgumentException("Invalid enabled state");
             if (delays != null && (delays.getInt(i) < 0 || delays.getInt(i) > 1440)) throw new IllegalArgumentException("Invalid delay");
             if (!minutes.isNull(i) && (minutes.getInt(i) < 0 || minutes.getInt(i) >= 1440)) throw new IllegalArgumentException("Invalid prayer time");
             if (bodies.getString(i).trim().isEmpty()) throw new IllegalArgumentException("Empty notification body");
         }
         cancelAlarms(context);
-        SharedPreferences p = prefs(context);
         long generation = p.getLong("generation", 0) + 1;
         SharedPreferences.Editor editor = p.edit().putBoolean("enabled", true).putLong("generation", generation)
                 .putLong("lat", Double.doubleToRawLongBits(lat)).putLong("lng", Double.doubleToRawLongBits(lng))
                 .putInt("delay", delay).putString("date", date).putString("minutes", minutes.toString())
                 .putString("configuredZone", TimeZone.getDefault().getID()).putString("title", title).putString("bodies", bodies.toString())
                 .putString("channelName", channelName).putString("channelDescription", channelDescription);
+        if (previousDate != null && previousMinutes != null) editor.putString("previousDate", previousDate).putString("previousMinutes", previousMinutes.toString());
+        else editor.remove("previousDate").remove("previousMinutes");
         for (int i = 0; i < COUNT; i++) editor.putBoolean("prayer.enabled." + i, enabled == null || enabled.getBoolean(i))
                 .putInt("prayer.delay." + i, delays == null ? delay : delays.getInt(i));
         if (!editor.commit()) throw new IllegalStateException("Could not save reminder settings");
@@ -78,7 +96,7 @@ public final class NextReminderScheduler {
 
     static synchronized void timeZoneChanged(Context context, long now) {
         // The supplied day was calculated in the old zone; use offline times in the new zone.
-        prefs(context).edit().remove("date").commit();
+        prefs(context).edit().remove("date").remove("previousDate").remove("previousMinutes").commit();
         scheduleAll(context, now);
     }
 
@@ -139,8 +157,17 @@ public final class NextReminderScheduler {
                 for (int i = 0; i < COUNT; i++) supplied[i] = minutes.isNull(i) ? null : minutes.getInt(i);
             }
         } catch (JSONException ignored) { }
+        Integer[] previous = null;
+        try {
+            JSONArray minutes = new JSONArray(p.getString("previousMinutes", "[]"));
+            if (minutes.length() == COUNT) {
+                previous = new Integer[COUNT];
+                for (int i = 0; i < COUNT; i++) previous[i] = minutes.isNull(i) ? null : minutes.getInt(i);
+            }
+        } catch (JSONException ignored) { }
         return ReminderTimeCalculator.next(index, now, TimeZone.getDefault(), lat, lng,
-                p.getInt("prayer.delay." + index, p.getInt("delay", 15)), p.getString("date", ""), supplied);
+                p.getInt("prayer.delay." + index, p.getInt("delay", 15)), p.getString("date", ""), supplied,
+                p.getString("previousDate", ""), previous);
     }
 
     static synchronized void onAlarm(Context context, int index, long scheduledAt, long generation) {

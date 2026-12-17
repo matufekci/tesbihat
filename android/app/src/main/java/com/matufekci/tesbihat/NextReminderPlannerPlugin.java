@@ -24,13 +24,13 @@ public class NextReminderPlannerPlugin extends Plugin {
         try {
             Double lat = call.getDouble("latitude"), lng = call.getDouble("longitude");
             Integer delay = call.getInt("delay");
-            String date = call.getString("date"), title = call.getString("title");
+            String date = call.getString("date"), title = call.getString("title"), previousDate = call.getString("previousDate");
             JSONArray minutes = call.getArray("minutes"), bodies = call.getArray("bodies");
-            JSONArray enabled = call.getArray("enabled"), delays = call.getArray("delays");
+            JSONArray enabled = call.getArray("enabled"), delays = call.getArray("delays"), previousMinutes = call.getArray("previousMinutes");
             String channelName = call.getString("channelName"), description = call.getString("channelDescription");
             if (lat == null || lng == null || delay == null || date == null || title == null || minutes == null || bodies == null
                     || channelName == null || description == null) throw new IllegalArgumentException("Missing reminder configuration");
-            NextReminderScheduler.configure(getContext(), lat, lng, delay, date, minutes, title, bodies, channelName, description, enabled, delays);
+            NextReminderScheduler.configure(getContext(), lat, lng, delay, date, minutes, title, bodies, channelName, description, enabled, delays, previousDate, previousMinutes);
             call.resolve();
         } catch (Exception error) { call.reject("Could not configure reminders", error); }
     }

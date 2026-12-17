@@ -63,4 +63,13 @@ public class ReminderTimeCalculatorTest {
         assertEquals(at(TR, 2026, 11, 16, 19, 0).getTimeInMillis(), ReminderTimeCalculator.next(3, now, TR, 37.9144, 40.2306, 60, "2026-11-16", today));
     }
 
+    @Test public void todayAndPreviousSuppliedTimesBothSurviveReconfigurationAfterMidnight() {
+        Integer[] previous = {300, 720, 900, 1080, 1435};
+        Integer[] today = {305, 725, 905, 1085, 1200};
+        long now = at(TR, 2026, 11, 17, 0, 5).getTimeInMillis();
+        assertEquals(at(TR, 2026, 11, 17, 0, 25).getTimeInMillis(),
+                ReminderTimeCalculator.next(4, now, TR, 37.9144, 40.2306, 30,
+                        "2026-11-17", today, "2026-11-16", previous));
+    }
+
 }

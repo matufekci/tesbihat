@@ -676,3 +676,48 @@ test('date follows app language and keyboard step changes announce and focus the
   await expect(page.locator('.nx-continue')).toBeFocused()
   await expect(page.locator('[aria-live="polite"]')).toContainText('The Greeting of Peace')
 })
+
+test('web keeps an online late-evening reminder after midnight', async ({browser})=>{
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
+  const page=await context.newPage()
+  await page.clock.install({time:new Date('2026-04-12T23:50:00+03:00')})
+  await page.addInitScript(()=>{
+    localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',onlineTimes:true,remindersEnabled:true,reminders:{sabah:{enabled:false},ogle:{enabled:false},ikindi:{enabled:false},aksam:{enabled:false},yatsi:{enabled:true,delay:30}}}))
+    window.reminderMessages=[]
+    Object.defineProperty(window,'Notification',{configurable:true,value:class {static permission='granted';constructor(title,options){window.reminderMessages.push({title,body:options.body,tag:options.tag})}}})
+    Object.defineProperty(navigator.serviceWorker,'getRegistration',{configurable:true,value:async()=>undefined})
+  })
+  await page.route('**/v1/timings/**',route=>route.fulfill({json:{data:{timings:{Fajr:'05:00',Sunrise:'06:30',Dhuhr:'12:00',Asr:'15:00',Maghrib:'18:00',Isha:'23:55'}}}}))
+  await page.goto('./')
+  await page.getByRole('button',{name:'Vakit ve konum özeti'}).click()
+  await expect(page.locator('.nx-times dd').last()).toHaveText('23:55')
+  await page.clock.fastForward('11:00')
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(window.sessionStorage.getItem('ruhi.next.prayer-times.session') || '{}').previous?.times?.Isha)).toBe('23:55')
+  await page.reload()
+  await page.getByRole('button',{name:'Vakit ve konum özeti'}).click()
+  await expect(page.locator('.nx-times dd').last()).toHaveText('23:55')
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(window.sessionStorage.getItem('ruhi.next.prayer-times.session') || '{}').previous?.times?.Isha)).toBe('23:55')
+  await page.clock.fastForward('24:05')
+  await expect.poll(()=>page.evaluate(()=>window.reminderMessages.length)).toBe(1)
+  const message=await page.evaluate(()=>window.reminderMessages[0])
+  expect(message.body).toContain('Yatsı')
+  expect(message.tag).toBe('ruhi-next-2026-04-12-yatsi')
+  await context.close()
+})
+
+test('native plan retains yesterday’s actual displayed prayer time after midnight', async ({browser})=>{
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
+  const page=await context.newPage()
+  await page.clock.install({time:new Date('2026-04-12T23:50:00+03:00')})
+  await page.addInitScript(()=>{
+    localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',onlineTimes:true,remindersEnabled:true}))
+    window.plans=[]
+    window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{NextReminderPlanner:{configure:async plan=>window.plans.push(plan),cancel:async()=>{},status:async()=>({})}}}
+  })
+  await page.route('**/v1/timings/**',route=>route.fulfill({json:{data:{timings:{Fajr:'05:00',Sunrise:'06:30',Dhuhr:'12:00',Asr:'15:00',Maghrib:'18:00',Isha:'23:55'}}}}))
+  await page.goto('./')
+  await expect.poll(()=>page.evaluate(()=>window.plans.some(p=>p.minutes[4]===1435))).toBe(true)
+  await page.clock.fastForward('11:00')
+  await expect.poll(()=>page.evaluate(()=>window.plans.some(p=>p.date==='2026-04-13' && p.previousDate==='2026-04-12' && p.previousMinutes[4]===1435))).toBe(true)
+  await context.close()
+})

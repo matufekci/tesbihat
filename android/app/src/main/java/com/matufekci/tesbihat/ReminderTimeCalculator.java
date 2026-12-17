@@ -12,6 +12,10 @@ public final class ReminderTimeCalculator {
     }
     public static long next(int index, long now, TimeZone zone, double lat, double lng, int delay,
                             String suppliedDate, Integer[] suppliedMinutes) {
+        return next(index, now, zone, lat, lng, delay, suppliedDate, suppliedMinutes, "", null);
+    }
+    public static long next(int index, long now, TimeZone zone, double lat, double lng, int delay,
+                            String suppliedDate, Integer[] suppliedMinutes, String previousDate, Integer[] previousMinutes) {
         Calendar day = Calendar.getInstance(zone);
         day.setTimeInMillis(now);
         day.set(Calendar.HOUR_OF_DAY, 12); day.set(Calendar.MINUTE, 0); day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
@@ -19,7 +23,8 @@ public final class ReminderTimeCalculator {
         long best = Long.MAX_VALUE;
         for (int offset = 0; offset < 4; offset++, day.add(Calendar.DAY_OF_MONTH, 1)) {
             Integer minute = suppliedMinutes != null && dateKey(day).equals(suppliedDate)
-                    ? suppliedMinutes[index] : PrayerTimeCalculator.calculate(day, lat, lng)[index];
+                    ? suppliedMinutes[index] : previousMinutes != null && dateKey(day).equals(previousDate)
+                    ? previousMinutes[index] : PrayerTimeCalculator.calculate(day, lat, lng)[index];
             if (minute == null || minute < 0 || minute >= 1440) continue;
             Calendar alarm = (Calendar) day.clone();
             alarm.set(Calendar.HOUR_OF_DAY, minute / 60); alarm.set(Calendar.MINUTE, minute % 60);
