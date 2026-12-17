@@ -27,3 +27,36 @@
 @media(max-width:400px){.nx-nav button{font-size:clamp(11px,3.3vw,14px);padding-inline:7px}}
 /* Android WebView's default tap highlight paints a blue rectangle over the beads. */
 .nx-beads { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+/* The reading owns the viewport: text scrolls independently, actions stay reachable. */
+.nx[data-screen='read']{height:100dvh;min-height:0;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}
+.nx[data-screen='read']>.nx-top,.nx[data-screen='read']>.nx-footer{display:none}
+.nx-read-page{height:100%;min-height:0;padding:0;display:flex;flex-direction:column;flex:1}
+.nx-read-page .nx-page-head{flex:none;min-height:48px;margin:0 0 6px;gap:4px}
+.nx-read-page .nx-page-head .nx-link{padding:0 5px;font-size:13px}
+.nx-read-page .nx-page-head span{white-space:nowrap;font-size:13px}
+.nx-read-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.nx-read-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.nx-read-scroll .nx-reading-controls{margin-bottom:6px}
+.nx-read-scroll .nx-reading-controls button{min-height:38px;min-width:44px}
+.nx-read-scroll .nx-paper{padding:18px clamp(18px,5vw,38px)}
+.nx-read-scroll .nx-paper h1{margin:12px 0 8px}
+.nx-read-scroll .nx-arabic{margin:10px auto;line-height:1.9}
+.nx-read-scroll .nx-latin,.nx-read-scroll .nx-meaning-text{margin:8px auto}
+.nx-read-scroll .nx-meaning{margin-top:12px}
+.nx-read-dock{flex:none;padding:6px 0 max(6px,env(safe-area-inset-bottom,0px));background:var(--bg)}
+.nx-read-dock .nx-counter{margin:0;padding:8px 14px}
+.nx-read-dock .nx-counter-head h2{font-size:18px;margin:2px 0}
+.nx-read-dock .nx-counter-head small{font-size:9px}
+.nx-read-dock .nx-number b{font-size:27px}
+.nx-read-dock .nx-beads{height:clamp(64px,12dvh,100px);display:block}
+.nx-read-dock .nx-options{gap:4px}
+.nx-read-dock .nx-options button{min-height:38px}
+.nx-read-dock .nx-continue{margin:0;min-height:48px}
+.nx-read-dock .nx-nav{margin-top:5px}
+@media(max-height:420px){.nx[data-screen='read']{height:auto;min-height:100dvh;overflow:visible}.nx-read-page{height:auto}.nx-read-scroll{overflow:visible}.nx-read-dock{position:sticky;bottom:0;z-index:4}}
+@media(max-height:740px){
+  .nx-read-dock .nx-counter-head small{display:none}
+  .nx-read-dock .nx-beads{height:64px}
+  .nx-read-scroll .nx-meta,.nx-read-scroll .nx-orn{display:none}
+  .nx-read-scroll .nx-paper h1{margin:4px 0 8px}
+}
