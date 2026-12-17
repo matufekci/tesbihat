@@ -18,8 +18,8 @@ export default function SetupGuide({t,m,lang,setLang,theme,setTheme,setGps,setCi
   }
   const notification=async()=>{
     if(!canRemind){setStatus('city');return}
-    const result=await notificationPermission()
-    if(result.granted){setRemindersEnabled(true);setStatus('notificationReady')}else setStatus('notificationDenied')
+    try {const result=await notificationPermission();if(result.granted){setRemindersEnabled(true);setStatus('notificationReady')}else setStatus('notificationDenied')}
+    catch {setStatus('notificationDenied')}
   }
   return <dialog ref={ref} className="nx-dialog nx-setup" aria-labelledby="nx-setup-title" onCancel={e=>{e.preventDefault();onClose()}}>
     <div className="nx-extra-head"><button type="button" className="nx-extra-close" onClick={onClose} aria-label={t('close')}>×</button></div>

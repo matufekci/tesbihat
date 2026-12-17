@@ -64,7 +64,7 @@ function App() {
   const [lang,setLang]=useState(initial.lang),[theme,setTheme]=useState(initial.theme),[screen,setScreen]=useState(initial.screen),[prayer,setPrayer]=useState(initial.prayer)
   const [index,setIndex]=useState(initial.progress[initial.prayer].index),[counts,setCounts]=useState(initial.progress[initial.prayer].counts),[target,setTarget]=useState(initial.progress[initial.prayer].target),[progressDay,setProgressDay]=useState(initial.progress[initial.prayer].day),[done,setDone]=useState(initial.progress[initial.prayer].done),[day,setDay]=useState(localDay)
   const [savedProgress,setSavedProgress]=useState(initial.progress),[vibration,setVibration]=useState(initial.vibration),[sound,setSound]=useState(initial.sound),[fontScale,setFontScale]=useState(initial.fontScale),[cityId,setCityId]=useState(initial.cityId),[gps,setGps]=useState(initial.gps),[onlineTimes,setOnlineTimes]=useState(initial.onlineTimes),[autoPrayer,setAutoPrayer]=useState(initial.autoPrayer),[remindersEnabled,setRemindersEnabled]=useState(initial.remindersEnabled),[reminders,setReminders]=useState(initial.reminders)
-  const [showMeaning,setShowMeaning]=useState(false),[showList,setShowList]=useState(false),[storageOk,setStorageOk]=useState(true),[returnScreen,setReturnScreen]=useState('home'),[extraReading,setExtraReading]=useState(null),[setupOpen,setSetupOpen]=useState(initial.firstVisit===true)
+  const [showMeaning,setShowMeaning]=useState(false),[showList,setShowList]=useState(false),[storageOk,setStorageOk]=useState(true),[returnScreen,setReturnScreen]=useState('home'),[extraReading,setExtraReading]=useState(null),[setupOpen,setSetupOpen]=useState(!initial.setupComplete),[setupComplete,setSetupComplete]=useState(initial.setupComplete)
   const [celebrating,setCelebrating]=useState(false),[installPrompt,setInstallPrompt]=useState(null)
   useEffect(()=>{const h=e=>{e.preventDefault();setInstallPrompt(e)};window.addEventListener('beforeinstallprompt',h);return ()=>window.removeEventListener('beforeinstallprompt',h)},[])
   useEffect(()=>{if(!celebrating)return;const timer=window.setTimeout(()=>setCelebrating(false),2000);return ()=>window.clearTimeout(timer)},[celebrating])
@@ -85,9 +85,9 @@ function App() {
   },[day,screen,returnScreen,progressDay,prayer,index,counts,target,done])
   useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr'},[lang])
   useEffect(()=>{
-    const saved=saveSession({lang,theme,prayer,vibration,sound,fontScale,cityId,gps,onlineTimes,autoPrayer,remindersEnabled,reminders,screen:screen==='settings'?returnScreen:screen,progress:{...savedProgress,[prayer]:{index,counts,target,day:progressDay,done}}})
+    const saved=saveSession({lang,theme,prayer,setupComplete,vibration,sound,fontScale,cityId,gps,onlineTimes,autoPrayer,remindersEnabled,reminders,screen:screen==='settings'?returnScreen:screen,progress:{...savedProgress,[prayer]:{index,counts,target,day:progressDay,done}}})
     setStorageOk(saved)
-  },[lang,theme,prayer,vibration,sound,fontScale,cityId,gps,onlineTimes,autoPrayer,remindersEnabled,reminders,screen,returnScreen,savedProgress,index,counts,target,progressDay,done])
+  },[lang,theme,prayer,setupComplete,vibration,sound,fontScale,cityId,gps,onlineTimes,autoPrayer,remindersEnabled,reminders,screen,returnScreen,savedProgress,index,counts,target,progressDay,done])
   useEffect(()=>{
     if(screen!=='read')return undefined
     const node=readingScroll.current
@@ -142,7 +142,7 @@ function App() {
       </div>
     </main>}
     {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>{t('back')}</button><button className="nx-primary" onClick={()=>{setCounts({});setIndex(0);setTarget(20);setDone(false);setProgressDay(localDay());setScreen('home')}}>{t('restart')} →</button></div></main>}
-    {setupOpen && <SetupGuide t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} setRemindersEnabled={setRemindersEnabled} onClose={()=>setSetupOpen(false)}/>}
+    {setupOpen && <SetupGuide t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} setRemindersEnabled={setRemindersEnabled} onClose={()=>{setSetupComplete(true);setSetupOpen(false)}}/>}
     {extraReading && <ExtraReading reading={extraReading==='rizik-duasi'?getRizikDuasi(lang):steps.find(item=>item.id===extraReading)} scale={fontScale} setScale={setFontScale} t={t} onClose={()=>setExtraReading(null)}/>}
     {celebrating && <CompletionCelebration/>}
     <footer className="nx-footer"><span>RUHİ TESBİHAT</span><span>{m('edition')}</span></footer>

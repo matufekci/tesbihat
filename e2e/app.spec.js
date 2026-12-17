@@ -1922,6 +1922,8 @@ test('fresh installation opens optional setup once and preserves its completion'
   await page.goto('./yeni-tasarim/')
   const dialog=page.getByRole('dialog')
   await expect(dialog).toBeVisible()
+  await page.reload()
+  await expect(dialog).toBeVisible()
   await dialog.getByRole('button',{name:'Kapat'}).click()
   await expect(dialog).toHaveCount(0)
   await page.reload()
