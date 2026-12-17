@@ -16,10 +16,6 @@
 .nx .salavat-emphasis { color:var(--panel-ink); text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:.18em; font-weight:700; }
 .nx-date { font-size:.85rem; opacity:.8; }
 .nx-install { margin:1rem auto; display:block; }
-.completion-celebration { position:fixed; inset:0; z-index:75; overflow:hidden; pointer-events:none; contain:strict; mix-blend-mode:screen; }
-.completion-celebration canvas { position:absolute; z-index:1; inset:0; display:block; width:100%; height:100%; }
-.completion-preview-star { position:absolute; left:50%; top:50%; width:88px; height:88px; transform:translate(-50%,-50%); color:#eac783; filter:drop-shadow(0 0 24px rgba(236,201,126,.55)); }
-@media (prefers-reduced-motion:reduce) { .completion-celebration { background:radial-gradient(circle at var(--celebration-origin-x,50%) var(--celebration-origin-y,50%),rgba(236,201,126,.16),transparent 48%); } }
 
 /* Light palettes need a light backdrop behind the navigation, not the dark-theme glow. */
 .nx[data-skin='light']{background:radial-gradient(ellipse at 15% 0,#d5dfce,transparent 37%),var(--bg)}
@@ -77,3 +73,12 @@
 .nx-count-ring{width:44px;height:44px;flex:none;transform:rotate(-90deg);fill:none;stroke-width:3}
 .nx-count-track{stroke:var(--line);opacity:.6}.nx-count-value{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .2s ease}
 @media(prefers-reduced-motion:reduce){.nx-count-value{transition:none}}
+
+/* Soft, tactile surfaces without crowding the reading area. */
+.nx-brand img{object-fit:cover;border-radius:14px;box-shadow:0 4px 16px #0003}
+.nx-hero{border-radius:24px}.nx-paper,.nx-counter{border-radius:18px}.nx-primary{border-radius:15px}.nx-primary span{border-radius:11px}
+.nx-times,.nx-home-verse,.nx-setup-open{border-radius:16px}.nx-step-dialog,.nx-dialog{border-radius:18px}
+.nx-nav button,.nx-times-action,.nx-reading-controls button,.nx-extra-close,.nx-reminder-switch,.nx-times select,.nx-reminders select,.nx-step-list button,.nx-reading-hot,.nx-extra-font{border-radius:11px}
+.nx-times dl div{border-radius:12px}.nx-target-complete{justify-content:center;margin:0 0 6px}
+
+.nx-target-total{text-align:center;color:var(--muted);font-size:13px;margin:0 0 5px}

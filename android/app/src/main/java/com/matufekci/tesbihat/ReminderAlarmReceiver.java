@@ -4,9 +4,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+/** Cancel any outstanding legacy alarm rather than delivering a duplicate. */
 public class ReminderAlarmReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
-        ReminderScheduler.onAlarm(context, intent.getIntExtra("index", -1),
-                intent.getLongExtra("scheduledAt", 0), intent.getLongExtra("generation", -1));
+        ReminderScheduler.disable(context);
     }
 }

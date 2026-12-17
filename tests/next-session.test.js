@@ -52,3 +52,9 @@ test('new preview installations use original defaults without overwriting existi
   const existing=loadSession({getItem:()=>JSON.stringify({cityId:'',autoPrayer:false,vibration:false})})
   assert.equal(existing.cityId,'');assert.equal(existing.autoPrayer,false);assert.equal(existing.vibration,false);assert.equal(existing.setupComplete,true)
 })
+
+test('a count above a lowered target is preserved across persistence', () => {
+  const state=parseSession({progress:{sabah:{target:20,counts:{'la-ilahe':75}}}})
+  assert.equal(state.progress.sabah.counts['la-ilahe'],75)
+  assert.equal(state.progress.sabah.target,20)
+})

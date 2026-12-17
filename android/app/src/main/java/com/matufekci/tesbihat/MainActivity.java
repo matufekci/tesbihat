@@ -6,8 +6,11 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Cancel alarms left by the retired scheduler on upgrade.
+        try { ReminderScheduler.disable(this); }
+        catch (RuntimeException error) { android.util.Log.w("RuhiTesbihat", "Legacy alarm cancellation failed", error); }
         registerPlugin(SettingsLauncherPlugin.class);
-        registerPlugin(ReminderPlannerPlugin.class);
+        registerPlugin(NextReminderPlannerPlugin.class);
         registerPlugin(DeviceVibrationPlugin.class);
         super.onCreate(savedInstanceState);
         // The WebView defaults to white while its first page loads. Match the

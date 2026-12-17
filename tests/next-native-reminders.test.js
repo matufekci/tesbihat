@@ -14,7 +14,7 @@ test('preview Android reminders have separate identities and open their own acti
   assert.match(next,/configuredZone/);assert.match(next,/NextReminderAlarmReceiver\.class/)
   assert.match(read('NextReminderPlannerPlugin.java'),/@CapacitorPlugin\(name = "NextReminderPlanner"\)/)
   assert.match(read('PreviewActivity.java'),/setStartPath\("\/yeni-tasarim\/index\.html"\)/)
-  assert.doesNotMatch(read('MainActivity.java'),/NextReminderPlanner/)
+  assert.match(read('MainActivity.java'),/NextReminderPlanner/)
 })
 
 test('native preview operations are serialized and recover after errors',async()=>{

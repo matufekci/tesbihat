@@ -26,3 +26,13 @@ self.addEventListener('fetch', (event) => {
     return cached || fetch(request)
   }))
 })
+
+self.addEventListener('notificationclick', event => {
+  if (!event.notification.tag.startsWith('ruhi-next-')) return
+  event.notification.close()
+  event.waitUntil(self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(clients => {
+    const scope = self.registration.scope
+    const existing = clients.find(client => client.url.startsWith(scope))
+    return existing ? existing.focus() : self.clients.openWindow(scope)
+  }))
+})

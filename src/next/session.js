@@ -18,7 +18,7 @@ export function cleanProgress(prayer, value) {
     if (step.type !== 'counter') continue
     const raw = value?.counts?.[step.id]
     if (!Number.isInteger(raw) || raw < 0) continue
-    counts[step.id] = Math.min(raw, step.id === 'la-ilahe' ? target : (step.target ?? 1))
+    counts[step.id] = Math.min(raw, step.id === 'la-ilahe' ? 200 : (step.target ?? 1))
   }
   const day = typeof value?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.day) ? value.day : localDay()
   return { index, counts, target, day, done: value?.done === true }

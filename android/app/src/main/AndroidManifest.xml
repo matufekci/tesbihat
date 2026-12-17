@@ -28,7 +28,7 @@
 
         <!-- Isolated preview entry and alarms use separate storage and PendingIntents. -->
         <activity android:name=".PreviewActivity" android:exported="false"
-            android:launchMode="singleTask" android:label="Ruhi Tesbihat · Önizleme"
+            android:launchMode="singleTask" android:label="Ruhi Tesbihat"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:theme="@style/AppTheme.NoActionBarLaunch" />
         <receiver android:name=".NextReminderAlarmReceiver" android:exported="false" />

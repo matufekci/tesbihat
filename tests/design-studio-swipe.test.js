@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dragFraction, commitsDrag } from '../public/tasarim-atolyesi/swipe.js'
+import { dragFraction, commitsDrag } from '../src/next/swipe.js'
 
 test('pull follows leftward movement and is bounded on mobile and desktop', () => {
   for (const width of [200, 320, 700]) {
