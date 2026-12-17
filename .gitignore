@@ -24,3 +24,9 @@ google_drive/
 # Playwright çıktıları
 test-results/
 playwright-report/
+
+# Private Android signing material must never be committed.
+*.jks
+*.keystore
+*.p12
+*.pfx

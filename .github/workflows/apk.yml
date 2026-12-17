@@ -9,55 +9,143 @@ on:
         description: "Build an independently installable preview"
         type: boolean
         default: false
+      stableSigning:
+        description: "Use the persistent signing key (required for upgrade-compatible APKs)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 jobs:
   build-apk:
-    name: Debug APK derle
+    name: Android APK derle
     runs-on: ubuntu-latest
+    env:
+      # A push to main always requires persistent signing. The temporary path is
+      # available only through an explicitly selected manual dispatch.
+      STABLE_SIGNING: ${{ github.event_name == 'push' || inputs.stableSigning }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - name: Bağımlılıklar
         run: npm ci
-
       - name: Otomatik regresyon testleri
         run: npm test
-
       - name: Kod kontrolü
         run: npm run lint
-
       - name: Web derle
         run: npm run build
-
       - name: Capacitor senkronu
         run: npx cap sync android
 
-      - name: APK derle (debug)
-        working-directory: android
+      - name: Kalıcı imza yapılandırmasını doğrula
+        if: env.STABLE_SIGNING == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RUHI_DEBUG_KEYSTORE_BASE64 }}
+          RUHI_KEYSTORE_PASSWORD: ${{ secrets.RUHI_DEBUG_KEYSTORE_PASSWORD }}
+          RUHI_KEY_ALIAS: ${{ secrets.RUHI_DEBUG_KEY_ALIAS }}
+          RUHI_KEY_PASSWORD: ${{ secrets.RUHI_DEBUG_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ secrets.RUHI_DEBUG_CERT_SHA256 }}
+        shell: bash
         run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != 'refs/heads/main' ]]; then
+            echo '::error::Kalıcı anahtar yalnızca main dalında kullanılabilir.'
+            exit 1
+          fi
+          if [[ -z "$KEYSTORE_BASE64" || -z "$RUHI_KEYSTORE_PASSWORD" || -z "$RUHI_KEY_ALIAS" || -z "$RUHI_KEY_PASSWORD" || -z "$EXPECTED_CERT" ]]; then
+            echo '::error::Kalıcı imza secrets eksik; geçici imzaya otomatik geçilmedi.'
+            exit 1
+          fi
+          normalized=$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
+          if [[ ! "$normalized" =~ ^[0-9A-F]{64}$ ]]; then
+            echo '::error::Sertifika SHA-256 parmak izi geçersiz.'
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ruhi-debug.keystore"
+          test -s "$RUNNER_TEMP/ruhi-debug.keystore"
+
+      - name: İmza altyapısını tek kullanımlık anahtarla sınama
+        if: env.STABLE_SIGNING != 'true'
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          # This key is throwaway test data only; it is deleted before publishing.
+          export RUHI_KEYSTORE_PATH="$RUNNER_TEMP/ruhi-throwaway-test.keystore"
+          export RUHI_KEYSTORE_PASSWORD='temporary-ci-test'
+          export RUHI_KEY_ALIAS='temporary-test'
+          export RUHI_KEY_PASSWORD='temporary-ci-test'
+          trap 'rm -f "$RUHI_KEYSTORE_PATH"' EXIT
+          keytool -genkeypair -noprompt -keystore "$RUHI_KEYSTORE_PATH" \
+            -storetype PKCS12 -storepass:env RUHI_KEYSTORE_PASSWORD -keypass:env RUHI_KEY_PASSWORD \
+            -alias "$RUHI_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Temporary CI Test'
           chmod +x ./gradlew
-          if [ "${{ inputs.previewSeparate }}" = "true" ]; then
-            ./gradlew testDebugUnitTest assembleDebug -PpreviewSeparate --no-daemon
+          ./gradlew assembleDebug -PstableSigning --no-daemon
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -n "$apksigner"
+          "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/test-signature.txt"
+          apk_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/test-signature.txt" | tr '[:lower:]' '[:upper:]')
+          key_cert=$(keytool -exportcert -keystore "$RUHI_KEYSTORE_PATH" -storepass:env RUHI_KEYSTORE_PASSWORD -alias "$RUHI_KEY_ALIAS" | sha256sum | cut -d' ' -f1 | tr '[:lower:]' '[:upper:]')
+          [[ -n "$apk_cert" && "$apk_cert" == "$key_cert" ]]
+          # Remove the throwaway-signed APK so it can never become the artifact.
+          ./gradlew clean --no-daemon
+
+      - name: APK derle ve imzayı doğrula
+        working-directory: android
+        env:
+          RUHI_KEYSTORE_PATH: ${{ runner.temp }}/ruhi-debug.keystore
+          RUHI_KEYSTORE_PASSWORD: ${{ secrets.RUHI_DEBUG_KEYSTORE_PASSWORD }}
+          RUHI_KEY_ALIAS: ${{ secrets.RUHI_DEBUG_KEY_ALIAS }}
+          RUHI_KEY_PASSWORD: ${{ secrets.RUHI_DEBUG_KEY_PASSWORD }}
+          EXPECTED_CERT: ${{ secrets.RUHI_DEBUG_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          args=(testDebugUnitTest assembleDebug --no-daemon)
+          if [[ "$STABLE_SIGNING" == true ]]; then args+=(-PstableSigning); fi
+          if [[ "${{ inputs.previewSeparate }}" == true ]]; then args+=(-PpreviewSeparate); fi
+          ./gradlew "${args[@]}"
+          if [[ "${{ inputs.previewSeparate }}" == true ]]; then
             manifest=$(find app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml -print -quit)
             test -n "$manifest"
             grep -q 'package="com.matufekci.tesbihat.preview"' "$manifest"
+          fi
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/signature-info.txt"
+          if [[ "$STABLE_SIGNING" == true ]]; then
+            expected=$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
+            signer_count=$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/signature-info.txt")
+            [[ "$signer_count" == 1 ]]
+            actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signature-info.txt" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
+            if [[ "$actual" != "$expected" ]]; then
+              echo '::error::APK sertifika parmak izi beklenen imzayla eşleşmiyor; artifact yüklenmeyecek.'
+              exit 1
+            fi
+            echo "Doğrulanmış sertifika SHA-256: $actual"
           else
-            ./gradlew testDebugUnitTest assembleDebug --no-daemon
+            echo '::warning::Geçici debug imzası: diğer sürümlerin üzerine kurulacağı garanti edilmez.'
           fi
 
       - name: APK'yı artifact olarak yükle
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.previewSeparate && 'ruhi-independent-preview-debug' || 'tesbihat-debug-apk' }}
+          name: ${{ env.STABLE_SIGNING == 'true' && (inputs.previewSeparate && 'ruhi-preview-stable-debug' || 'ruhi-stable-debug-apk') || (inputs.previewSeparate && 'ruhi-preview-unstable-debug' || 'ruhi-unstable-debug-apk') }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Geçici imza dosyasını temizle
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/ruhi-debug.keystore"

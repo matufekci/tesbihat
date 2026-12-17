@@ -17,8 +17,22 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        stableDebug {
+            if (project.hasProperty("stableSigning")) {
+                def required = ["RUHI_KEYSTORE_PATH", "RUHI_KEYSTORE_PASSWORD", "RUHI_KEY_ALIAS", "RUHI_KEY_PASSWORD"]
+                def missing = required.findAll { !System.getenv(it) }
+                if (!missing.isEmpty()) throw new GradleException("Stable signing configuration is incomplete: " + missing.join(", "))
+                storeFile file(System.getenv("RUHI_KEYSTORE_PATH"))
+                storePassword System.getenv("RUHI_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RUHI_KEY_ALIAS")
+                keyPassword System.getenv("RUHI_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         debug {
+            if (project.hasProperty("stableSigning")) signingConfig signingConfigs.stableDebug
             // Opt-in separate install for the new UI; never replaces the original app.
             if (project.hasProperty("previewSeparate")) applicationIdSuffix ".preview"
         }
