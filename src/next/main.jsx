@@ -16,6 +16,7 @@ import { message } from './messages.js'
 import PrayerTimes from './PrayerTimes.jsx'
 import { usePrayerTimes } from './use-prayer-times.js'
 import ExtraReading from './ExtraReading.jsx'
+import SetupGuide from './SetupGuide.jsx'
 import Reminders from './Reminders.jsx'
 import CompletionCelebration from '../components/CompletionCelebration.jsx'
 import { hijriFromIntl } from '../lib/prayer.js'
@@ -63,7 +64,7 @@ function App() {
   const [lang,setLang]=useState(initial.lang),[theme,setTheme]=useState(initial.theme),[screen,setScreen]=useState(initial.screen),[prayer,setPrayer]=useState(initial.prayer)
   const [index,setIndex]=useState(initial.progress[initial.prayer].index),[counts,setCounts]=useState(initial.progress[initial.prayer].counts),[target,setTarget]=useState(initial.progress[initial.prayer].target),[progressDay,setProgressDay]=useState(initial.progress[initial.prayer].day),[done,setDone]=useState(initial.progress[initial.prayer].done),[day,setDay]=useState(localDay)
   const [savedProgress,setSavedProgress]=useState(initial.progress),[vibration,setVibration]=useState(initial.vibration),[sound,setSound]=useState(initial.sound),[fontScale,setFontScale]=useState(initial.fontScale),[cityId,setCityId]=useState(initial.cityId),[gps,setGps]=useState(initial.gps),[onlineTimes,setOnlineTimes]=useState(initial.onlineTimes),[autoPrayer,setAutoPrayer]=useState(initial.autoPrayer),[remindersEnabled,setRemindersEnabled]=useState(initial.remindersEnabled),[reminders,setReminders]=useState(initial.reminders)
-  const [showMeaning,setShowMeaning]=useState(false),[showList,setShowList]=useState(false),[storageOk,setStorageOk]=useState(true),[returnScreen,setReturnScreen]=useState('home'),[extraReading,setExtraReading]=useState(null)
+  const [showMeaning,setShowMeaning]=useState(false),[showList,setShowList]=useState(false),[storageOk,setStorageOk]=useState(true),[returnScreen,setReturnScreen]=useState('home'),[extraReading,setExtraReading]=useState(null),[setupOpen,setSetupOpen]=useState(false)
   const [celebrating,setCelebrating]=useState(false),[installPrompt,setInstallPrompt]=useState(null)
   useEffect(()=>{const h=e=>{e.preventDefault();setInstallPrompt(e)};window.addEventListener('beforeinstallprompt',h);return ()=>window.removeEventListener('beforeinstallprompt',h)},[])
   useEffect(()=>{if(!celebrating)return;const timer=window.setTimeout(()=>setCelebrating(false),2000);return ()=>window.clearTimeout(timer)},[celebrating])
@@ -121,6 +122,7 @@ function App() {
     <header className="nx-top"><a href={window.Capacitor?.isNativePlatform?.()?'./index.html':'../'} className="nx-brand" aria-label={t('appTitle')}><span>☾</span><b>ruhi<small>TESBİHAT</small></b></a><span className="nx-edition">{m('edition')}</span><button onClick={openSettings} className="nx-link">{screen==='settings'?t('back'):t('settingsHeading')}</button></header>
     {screen!=='read' && <p className="nx-warning" role="note">{m('warning')}</p>}{!storageOk && <p className="nx-warning" role="alert">{m('storageError')}</p>}
     {screen==='home' && <main className="nx-hero"><div className="nx-hero-image" aria-hidden="true"/><div className="nx-hero-content"><p className="nx-overline">RUHİ TESBİHAT</p><p className="nx-date">{hijriFromIntl(schedule.now,lang)} · {new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long'}).format(schedule.now)}</p><p lang="ar" dir="rtl" className="nx-basmala">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</p><h1>{m('headline')}<br/><em>{m('headlineEm')}</em></h1><div className="nx-prayers" role="group" aria-label={t('vakitPick')}><button aria-pressed={autoPrayer} onClick={()=>setAutoPrayer(true)}>{t('autoChip')}</button>{PRAYERS.map(id=><button key={id} aria-pressed={!autoPrayer&&prayer===id} onClick={()=>{setAutoPrayer(false);choosePrayer(id)}}>{t('vakit'+id[0].toUpperCase()+id.slice(1))}</button>)}</div><button className="nx-primary" onClick={()=>{const today=localDay();const current=progressForDay(prayer,{index,counts,target,day:progressDay,done},today);setIndex(current.index);setCounts(current.counts);setTarget(current.target);setProgressDay(current.day);setDone(current.done);setScreen(current.done?'complete':'read')}}>{t('startCta')} <span>↗</span></button></div></main>}
+    {screen==='home' && <button type="button" className="nx-setup-open" onClick={()=>setSetupOpen(true)}>{m('setupGuide')}</button>}
     {screen==='home' && <section className="nx-home-verse"><p lang="ar" dir="rtl">{diyanetAyah(4,103)}</p><p>{t('startVerseTr')}</p></section>}
     {screen==='home' && installPrompt && <button className="nx-times-action nx-install" onClick={async()=>{await installPrompt.prompt();setInstallPrompt(null)}}>{t('installBanner')}</button>}
     {screen==='home' && <PrayerTimes m={m} t={t} lang={lang} cityId={cityId} setCityId={setCityId} gps={gps} setGps={setGps} online={onlineTimes} setOnline={setOnlineTimes} auto={autoPrayer} choosePrayer={choosePrayer} chooseManual={id=>{setAutoPrayer(false);choosePrayer(id)}} schedule={schedule}/>}
@@ -140,6 +142,7 @@ function App() {
       </div>
     </main>}
     {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>{t('back')}</button><button className="nx-primary" onClick={()=>{setCounts({});setIndex(0);setTarget(20);setDone(false);setProgressDay(localDay());setScreen('home')}}>{t('restart')} →</button></div></main>}
+    {setupOpen && <SetupGuide t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} setRemindersEnabled={setRemindersEnabled} onClose={()=>setSetupOpen(false)}/>}
     {extraReading && <ExtraReading reading={extraReading==='rizik-duasi'?getRizikDuasi(lang):steps.find(item=>item.id===extraReading)} scale={fontScale} setScale={setFontScale} t={t} onClose={()=>setExtraReading(null)}/>}
     {celebrating && <CompletionCelebration/>}
     <footer className="nx-footer"><span>RUHİ TESBİHAT</span><span>{m('edition')}</span></footer>

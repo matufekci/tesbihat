@@ -1865,3 +1865,45 @@ test('preview reading swipe, scroll cue and extra prayer text size controls work
   await dialog.getByRole('button',{name:'Yazıyı büyüt'}).click()
   expect(await ar.evaluate(el=>parseFloat(window.getComputedStyle(el).fontSize))).toBeGreaterThan(before)
 })
+
+test('preview setup guide offers language permissions and themes without repeated splash', async ({page})=>{
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'İlk kullanım rehberi'}).click()
+  const dialog=page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button',{name:'Türkçe',exact:true})).toBeVisible()
+  await dialog.getByRole('button',{name:'Devam et',exact:true}).click()
+  await expect(dialog.getByRole('button',{name:'Konumumu kullan'})).toBeVisible()
+  await dialog.getByRole('button',{name:'Devam et',exact:true}).click()
+  await dialog.getByRole('button',{name:'Gül Kurusu',exact:true}).click()
+  await expect(page.locator('.nx')).toHaveAttribute('data-skin','rose')
+  await dialog.getByRole('button',{name:'Başla',exact:true}).click()
+  await expect(dialog).toHaveCount(0)
+})
+
+test('preview step list returns focus on Escape', async ({page})=>{
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+  const button=page.getByRole('button',{name:'Adım Listesi'})
+  await button.click()
+  await expect(page.getByRole('navigation',{name:'Adım Listesi'})).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('navigation',{name:'Adım Listesi'})).toHaveCount(0)
+  await expect(button).toBeFocused()
+})
+
+test('native preview keeps reminders enabled if Android cancellation fails', async ({browser})=>{
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
+  const page=await context.newPage()
+  await page.addInitScript(()=>{
+    localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',remindersEnabled:true}))
+    window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{NextReminderPlanner:{configure:async()=>{},cancel:async()=>{throw new Error('cancel failed')},status:async()=>({}),openAlarmSettings:async()=>{}}}}
+  })
+  await page.goto('./yeni-tasarim/')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  const toggle=page.getByRole('switch',{name:'Hatırlatmalar',exact:true})
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked','true')
+  await expect(page.getByRole('alert')).toContainText('planlanamadı')
+  await context.close()
+})
