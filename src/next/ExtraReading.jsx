@@ -5,7 +5,7 @@ function Lines({ value, className, ...props }) {
   return (Array.isArray(value) ? value : value ? [value] : []).map((line,i)=><p key={i} className={className} {...props}>{line}</p>)
 }
 
-export default function ExtraReading({ reading, scale, t, onClose }) {
+export default function ExtraReading({ reading, scale, setScale, t, onClose }) {
   const ref=useRef(null), [showMeaning,setShowMeaning]=useState(false)
   useEffect(()=>{
     const dialog=ref.current
@@ -14,7 +14,7 @@ export default function ExtraReading({ reading, scale, t, onClose }) {
     return ()=>{dialog.close();previous?.focus?.()}
   },[])
   return <dialog ref={ref} className="nx-dialog" aria-labelledby="nx-extra-title" onCancel={event=>{event.preventDefault();onClose()}}>
-    <div className="nx-extra-head"><button className="nx-extra-close" type="button" onClick={onClose} aria-label={t('close')}>×</button></div>
+    <div className="nx-extra-head"><button type="button" className="nx-extra-font" aria-label={t('fontSmall')} onClick={()=>setScale(s=>Math.max(.75,Math.round((s-.15)*20)/20))}>A−</button><button type="button" className="nx-extra-font" aria-label={t('fontLarge')} onClick={()=>setScale(s=>Math.min(1.6,Math.round((s+.15)*20)/20))}>A+</button><button className="nx-extra-close" type="button" onClick={onClose} aria-label={t('close')}>×</button></div>
     <article className="nx-paper" style={{'--read-scale':scale}}><h1 id="nx-extra-title">{reading.title}</h1>
       <Lines value={reading.arabic} className="nx-arabic" lang="ar" dir="rtl"/>
       <Lines value={reading.latin} className="nx-latin"/>
