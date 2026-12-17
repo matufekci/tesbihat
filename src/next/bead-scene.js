@@ -94,26 +94,31 @@ export function createBeadScene(THREE, canvas, initialCount) {
     strand.add(shadow,mesh);beads.push({mesh,shadow,index:i})
   }
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)')
-  let phase=initialCount, destination=initialCount, committed=initialCount, velocity=0, last=0, frame=0, disposed=false
-  function invalidate(){if(!disposed && !document.hidden && !frame){last=0;frame=window.requestAnimationFrame(render)}}
+  let phase=initialCount, destination=initialCount, committed=initialCount, startPhase=initialCount, startedAt=null, frame=0, disposed=false
+  const duration=650
+  function invalidate(){if(!disposed && !document.hidden && !frame)frame=window.requestAnimationFrame(render)}
+  function animateTo(value){startPhase=phase;destination=value;startedAt=null;invalidate()}
   function render(time) {
     frame=0
     if(disposed || document.hidden)return
-    const dt=Math.min(.035,(time-last)/1000 || .016); last=time
-    if(reduced.matches){phase=destination;velocity=0}
-    else {
-      velocity+=(destination-phase)*80*dt; velocity*=Math.exp(-15*dt); phase+=velocity*dt
-      if(Math.abs(destination-phase)<.0001 && Math.abs(velocity)<.001){phase=destination;velocity=0}
+    if(reduced.matches){phase=destination;startedAt=null}
+    else if(Math.abs(destination-phase)>.0001) {
+      if(startedAt===null)startedAt=time
+      const progress=Math.min(1,(time-startedAt)/duration)
+      const ease=1-(1-progress)**3
+      phase=startPhase+(destination-startPhase)*ease
+      if(progress===1){phase=destination;startedAt=null}
     }
+    canvas.dataset.motionPhase=phase.toFixed(4)
     const whole=Math.floor(phase), offset=phase-whole
     beads.forEach(({mesh,shadow,index})=>{
-      const x=(index-offset)*.91, y=-.075*x*x+.18, slope=-.15*x
+      const x=(index-offset)*.91, pull=Math.sin(Math.PI*offset), y=-.075*x*x+.18-.16*pull*Math.exp(-x*x/9), slope=-.15*x
       mesh.material=materials.amber[(((index+whole)%3)+3)%3]
-      mesh.position.set(x,y,0);mesh.rotation.set(0,phase*.26+index*.19,Math.PI/2+Math.atan(slope))
+      mesh.position.set(x,y,0);mesh.rotation.set(0,phase*.7+index*.19,Math.PI/2+Math.atan(slope))
       shadow.position.set(x+.10,y-.13,-.55);shadow.rotation.z=Math.atan(slope)
     })
     renderer.render(scene,camera)
-    if(velocity!==0 || Math.abs(destination-phase)>.0001)frame=window.requestAnimationFrame(render)
+    if(Math.abs(destination-phase)>.0001)frame=window.requestAnimationFrame(render)
   }
   function resize(){
     const width=canvas.clientWidth, height=canvas.clientHeight
@@ -128,15 +133,15 @@ export function createBeadScene(THREE, canvas, initialCount) {
   resize()
   return {
     setCount(count){
-      if(count < committed || count-committed>1){phase=count;velocity=0}
-      committed=count;destination=count;invalidate()
+      if(count < committed || count-committed>1){phase=count;startPhase=count;destination=count;startedAt=null;committed=count;invalidate();return}
+      committed=count;animateTo(count)
     },
     // Follow the finger immediately without changing the committed count.
     setPreview(fraction){
       phase=committed+Math.max(0,Math.min(1,fraction))
-      destination=phase;velocity=0;invalidate()
+      startPhase=phase;destination=phase;startedAt=null;invalidate()
     },
-    cancelPreview(){destination=committed;invalidate()},
+    cancelPreview(){animateTo(committed)},
     dispose(){
       disposed=true;if(frame)window.cancelAnimationFrame(frame)
       observer?.disconnect();window.removeEventListener('resize',resize)
