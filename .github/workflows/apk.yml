@@ -95,8 +95,7 @@ jobs:
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$apksigner"
           "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/test-signature.txt"
-          echo "::notice::$(tr '\n' '|' < "$RUNNER_TEMP/test-signature.txt")"
-          apk_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/test-signature.txt" | tr '[:lower:]' '[:upper:]')
+          apk_cert=$(sed -nE 's/^(Signer #[0-9]+|V[0-9]+ Signer): certificate SHA-256 digest: //p' "$RUNNER_TEMP/test-signature.txt" | tr '[:lower:]' '[:upper:]')
           key_cert=$(keytool -exportcert -keystore "$RUHI_KEYSTORE_PATH" -storepass:env RUHI_KEYSTORE_PASSWORD -alias "$RUHI_KEY_ALIAS" | sha256sum | cut -d' ' -f1 | tr '[:lower:]' '[:upper:]')
           echo "::notice::Test APK certificate: $apk_cert; expected test certificate: $key_cert"
           [[ -n "$apk_cert" && "$apk_cert" == "$key_cert" ]]
@@ -129,10 +128,8 @@ jobs:
           "$apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/signature-info.txt"
           if [[ "$STABLE_SIGNING" == true ]]; then
             expected=$(printf '%s' "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
-            signer_count=$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$RUNNER_TEMP/signature-info.txt")
-            [[ "$signer_count" == 1 ]]
-            actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/signature-info.txt" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
-            if [[ "$actual" != "$expected" ]]; then
+            actual=$(sed -nE 's/^(Signer #[0-9]+|V[0-9]+ Signer): certificate SHA-256 digest: //p' "$RUNNER_TEMP/signature-info.txt" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
+            if [[ -z "$actual" || "$actual" != "$expected" ]]; then
               echo '::error::APK sertifika parmak izi beklenen imzayla eşleşmiyor; artifact yüklenmeyecek.'
               exit 1
             fi
