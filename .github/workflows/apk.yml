@@ -80,6 +80,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'echo "::error::Tek kullanımlık imza testi başarısız; satır $LINENO"' ERR
           # This key is throwaway test data only; it is deleted before publishing.
           export RUHI_KEYSTORE_PATH="$RUNNER_TEMP/ruhi-throwaway-test.keystore"
           export RUHI_KEYSTORE_PASSWORD='temporary-ci-test'
