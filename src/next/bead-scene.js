@@ -102,7 +102,7 @@ export function createBeadScene(THREE, canvas, initialCount) {
     frame=0
     if(disposed || document.hidden)return
     if(reduced.matches){phase=destination;startedAt=null}
-    else if(Math.abs(destination-phase)>.0001) {
+    else if(destination!==phase) {
       if(startedAt===null)startedAt=time
       const progress=Math.min(1,(time-startedAt)/duration)
       const ease=1-(1-progress)**3
@@ -118,7 +118,7 @@ export function createBeadScene(THREE, canvas, initialCount) {
       shadow.position.set(x+.10,y-.13,-.55);shadow.rotation.z=Math.atan(slope)
     })
     renderer.render(scene,camera)
-    if(Math.abs(destination-phase)>.0001)frame=window.requestAnimationFrame(render)
+    if(destination!==phase)frame=window.requestAnimationFrame(render)
   }
   function resize(){
     const width=canvas.clientWidth, height=canvas.clientHeight
