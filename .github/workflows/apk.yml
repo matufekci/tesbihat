@@ -95,6 +95,7 @@ jobs:
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$apksigner"
           "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/test-signature.txt"
+          echo "::notice::$(tr '\n' '|' < "$RUNNER_TEMP/test-signature.txt")"
           apk_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/test-signature.txt" | tr '[:lower:]' '[:upper:]')
           key_cert=$(keytool -exportcert -keystore "$RUHI_KEYSTORE_PATH" -storepass:env RUHI_KEYSTORE_PASSWORD -alias "$RUHI_KEY_ALIAS" | sha256sum | cut -d' ' -f1 | tr '[:lower:]' '[:upper:]')
           echo "::notice::Test APK certificate: $apk_cert; expected test certificate: $key_cert"
