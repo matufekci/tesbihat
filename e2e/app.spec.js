@@ -1406,6 +1406,8 @@ test('design studio bead drag follows pointer and counts only committed left pul
   await expect(page.locator('#count')).toHaveText('2')
 })
 
+test.beforeEach(async ({page})=>{ await page.addInitScript(()=>{if(!localStorage.getItem('ruhi.next.preview.v1'))localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'',autoPrayer:false,vibration:false}))}) })
+
 test('new interface has independent themes and full prayer step navigation', async ({ page }) => {
   const errors=[]
   page.on('pageerror', error=>errors.push(error.message))
@@ -1484,6 +1486,7 @@ test('new interface stores and forgets an optional GPS location without changing
   const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul',geolocation:{latitude:37.9144,longitude:40.2306},permissions:['geolocation']})
   const page=await context.newPage()
   const external=[]
+  await page.addInitScript(()=>{if(!localStorage.getItem('ruhi.next.preview.v1'))localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'',autoPrayer:false,vibration:false}))})
   page.on('request',request=>{if(!request.url().startsWith('http://127.0.0.1:4188/'))external.push(request.url())})
   await page.goto('./yeni-tasarim/')
   const summary=page.getByRole('region',{name:'Vakit ve konum özeti'})
@@ -1507,6 +1510,7 @@ test('new interface stores and forgets an optional GPS location without changing
 test('new interface refuses calculation when device and location time zones differ', async ({ browser }) => {
   const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'America/New_York',geolocation:{latitude:37.9144,longitude:40.2306},permissions:['geolocation']})
   const page=await context.newPage()
+  await page.addInitScript(()=>{if(!localStorage.getItem('ruhi.next.preview.v1'))localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'',autoPrayer:false,vibration:false}))})
   await page.goto('./yeni-tasarim/')
   const summary=page.getByRole('region',{name:'Vakit ve konum özeti'})
   await summary.getByRole('button',{name:'Vakit ve konum özeti'}).click()
@@ -1583,7 +1587,7 @@ test('new interface preserves active reading at midnight and resets closed daily
 test('new interface stores city and opt-in online time source separately from main preferences', async ({browser}) => {
   const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
   const page=await context.newPage()
-  await page.addInitScript(()=>localStorage.setItem('tesbihat.settings','original-settings'))
+  await page.addInitScript(()=>{localStorage.setItem('tesbihat.settings','original-settings');if(!localStorage.getItem('ruhi.next.preview.v1'))localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'',autoPrayer:false,vibration:false}))})
   let requests=0
   await page.route('https://api.aladhan.com/**',async route=>{requests++;await route.fulfill({json:{data:{timings:{Fajr:'05:00',Sunrise:'06:30',Dhuhr:'12:00',Asr:'15:00',Maghrib:'18:00',Isha:'19:30'},date:{hijri:{day:'1',month:{number:1},year:'1447'}}}}})})
   await page.goto('./yeni-tasarim/')
@@ -1607,6 +1611,7 @@ test('new interface web reminders require a city and preserve per-prayer prefere
   const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
   const page=await context.newPage()
   await page.addInitScript(()=>{
+    if(!localStorage.getItem('ruhi.next.preview.v1'))localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'',autoPrayer:false,vibration:false}))
     Object.defineProperty(window,'Notification',{configurable:true,value:class {static permission='granted';static async requestPermission(){return 'granted'}}})
   })
   await page.goto('./yeni-tasarim/')
@@ -1631,6 +1636,7 @@ test('new interface web reminders require a city and preserve per-prayer prefere
 test('automatic prayer detection follows chosen city without interrupting an active reading', async ({browser})=>{
   const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
   const page=await context.newPage()
+  await page.addInitScript(()=>{if(!localStorage.getItem('ruhi.next.preview.v1'))localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'',autoPrayer:false,vibration:false}))})
   await page.clock.install({time:new Date('2026-04-12T14:00:00+03:00')})
   await page.goto('./yeni-tasarim/')
   await page.getByRole('button',{name:'Vakit ve konum özeti'}).click()
@@ -1765,6 +1771,7 @@ test('all preview themes use readable selected controls on mobile', async ({page
 test('preview bead control suppresses Android tap highlight and remains keyboard accessible', async ({browser}) => {
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   const page=await context.newPage()
+  await page.addInitScript(()=>{if(!localStorage.getItem('ruhi.next.preview.v1'))localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'',autoPrayer:false,vibration:false}))})
   await page.goto('./yeni-tasarim/')
   await page.getByRole('button',{name:'Tesbihata Başla'}).click()
   const bead=page.locator('.nx-beads')
@@ -1905,5 +1912,21 @@ test('native preview keeps reminders enabled if Android cancellation fails', asy
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked','true')
   await expect(page.getByRole('alert')).toContainText('planlanamadı')
+  await context.close()
+})
+
+
+test('fresh installation opens optional setup once and preserves its completion', async ({browser})=>{
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
+  const page=await context.newPage()
+  await page.goto('./yeni-tasarim/')
+  const dialog=page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button',{name:'Kapat'}).click()
+  await expect(dialog).toHaveCount(0)
+  await page.reload()
+  await expect(dialog).toHaveCount(0)
+  const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')))
+  expect(state.cityId).toBe('diyarbakir');expect(state.autoPrayer).toBe(true);expect(state.vibration).toBe(true)
   await context.close()
 })

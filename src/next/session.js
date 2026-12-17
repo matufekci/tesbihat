@@ -53,7 +53,12 @@ export function parseSession(value, day = localDay()) {
 }
 
 export function loadSession(storage) {
-  try { return parseSession(JSON.parse((storage ?? globalThis.localStorage)?.getItem(STORAGE_KEY) ?? 'null')) }
+  try {
+    const saved=(storage ?? globalThis.localStorage)?.getItem(STORAGE_KEY)
+    // Preserve every existing preview preference; match the original defaults only on first install.
+    const firstVisit=saved === null || saved === undefined
+    return {...parseSession(firstVisit ? {cityId:'diyarbakir',autoPrayer:true,vibration:true} : JSON.parse(saved)),firstVisit}
+  }
   catch { return parseSession(null) }
 }
 

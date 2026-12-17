@@ -44,3 +44,11 @@ test('preview validates location and sound and persists them independently', () 
   assert.equal(parseSession({gps:{lat:91,lng:40}}).gps, null)
   assert.equal(parseSession({gps:{lat:'37',lng:40}}).gps, null)
 })
+
+test('new preview installations use original defaults without overwriting existing choices', () => {
+  const empty={getItem:()=>null}
+  const fresh=loadSession(empty)
+  assert.equal(fresh.cityId,'diyarbakir');assert.equal(fresh.autoPrayer,true);assert.equal(fresh.vibration,true)
+  const existing=loadSession({getItem:()=>JSON.stringify({cityId:'',autoPrayer:false,vibration:false})})
+  assert.equal(existing.cityId,'');assert.equal(existing.autoPrayer,false);assert.equal(existing.vibration,false)
+})
