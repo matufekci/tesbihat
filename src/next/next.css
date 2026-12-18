@@ -84,3 +84,9 @@
 .nx-target-total{text-align:center;color:var(--muted);font-size:13px;margin:0 0 5px}
 
 .nx-exit{max-width:420px;padding:24px;line-height:1.7}.nx-exit h2{font:25px/1.35 Georgia,serif;margin:0 0 12px}.nx-exit-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}.nx-exit-actions .nx-times-action{margin:0}.nx-exit-actions .nx-primary{min-height:44px;padding:0 16px}
+
+/* Keep text-size controls reachable while reading without covering the dock. */
+.nx-read-scroll{scroll-padding-top:52px}
+.nx-read-scroll .nx-reading-controls{position:sticky;top:0;z-index:2;padding:4px;background:var(--bg);border-radius:12px}
+.nx-read-scroll .nx-reading-controls button{min-height:44px}
+.nx-extra-reading-controls{position:sticky;top:-18px;z-index:2;padding:8px 0;background:var(--shell)}

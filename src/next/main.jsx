@@ -191,7 +191,7 @@ function App() {
     </main>}
     {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>{t('back')}</button><button className="nx-primary" onClick={()=>{setCounts({});setIndex(0);setTarget(20);setDone(false);setProgressDay(localDay());setScreen('home')}}>{t('restart')} →</button></div></main>}
     {showList && screen==='read' && <StepListDialog steps={steps} index={index} counts={counts} target={target} t={t} returnFocus={listButton} onClose={closeList} onSelect={i=>changeStep(i)}/>}
-    {setupOpen && <SetupGuide t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} online={onlineTimes} setRemindersEnabled={setRemindersEnabled} onClose={()=>{setSetupComplete(true);setSetupOpen(false)}}/>}
+    {setupOpen && <SetupGuide autoRequest={!setupComplete} t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} online={onlineTimes} setRemindersEnabled={setRemindersEnabled} onClose={()=>{setSetupComplete(true);setSetupOpen(false)}}/>}
     {extraReading && <ExtraReading reading={extraReading==='rizik-duasi'?getRizikDuasi(lang):steps.find(item=>item.id===extraReading)} scale={fontScale} setScale={setFontScale} t={t} onClose={()=>setExtraReading(null)}/>}
     {exitOpen && <ExitDialog m={m} onStay={()=>setExitOpen(false)} onExit={()=>{setExitOpen(false);NativeApp.exitApp().catch(()=>{})}}/>}
     <footer className="nx-footer"><span>RUHİ TESBİHAT</span></footer>

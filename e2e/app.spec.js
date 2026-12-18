@@ -771,3 +771,58 @@ test('first visit fits reading text to narrow screens and keeps chosen size', as
   await page.reload()
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).fontScale)).toBe(.9)
 })
+
+test('first setup requests location then notification and keeps denied permissions recoverable', async ({browser})=>{
+  const context=await browser.newContext({baseURL:'http://127.0.0.1:4188/',timezoneId:'Europe/Istanbul'})
+  const page=await context.newPage()
+  await page.addInitScript(()=>{
+    window.permissionEvents=[];window.allowLocation=false;window.allowNotification=false
+    Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition:(ok,fail)=>{
+      window.permissionEvents.push('location')
+      if(window.allowLocation)ok({coords:{latitude:37.9144,longitude:40.2306}});else fail({code:1})
+    }}})
+    window.androidBridge={}
+    window.Capacitor={PluginHeaders:[{name:'LocalNotifications',methods:[{name:'checkPermissions',rtype:'promise'},{name:'requestPermissions',rtype:'promise'}]}],
+      Plugins:{SettingsLauncher:{openAppSettings:async()=>{window.permissionEvents.push('settings')}},NextReminderPlanner:{configure:async()=>{},cancel:async()=>{},status:async()=>({})}},
+      nativePromise:(_plugin,method)=>{if(method==='checkPermissions')return Promise.resolve({display:'prompt'});if(method==='requestPermissions'){window.permissionEvents.push('notification');return Promise.resolve({display:window.allowNotification?'granted':'denied'})}return Promise.resolve({})}}
+  })
+  await page.goto('./')
+  const dialog=page.getByRole('dialog')
+  await dialog.getByRole('button',{name:'Devam et'}).click()
+  await expect.poll(()=>page.evaluate(()=>window.permissionEvents)).toEqual(['location','notification'])
+  await expect(dialog).toContainText('Konum alınamadı')
+  await expect(dialog).toContainText('Bildirim izni verilmedi')
+  await dialog.getByRole('button',{name:'Uygulama ayarlarını aç'}).click()
+  expect(await page.evaluate(()=>window.permissionEvents)).toEqual(['location','notification','settings'])
+  await page.evaluate(()=>{window.allowLocation=true;window.allowNotification=true})
+  await dialog.getByRole('button',{name:'Konumumu kullan'}).click()
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).gps?.lat)).toBe(37.9144)
+  await dialog.getByRole('button',{name:'Bildirim izni'}).click()
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).remindersEnabled)).toBe(true)
+  await dialog.getByRole('button',{name:'Devam et'}).click()
+  await dialog.getByRole('button',{name:'Başla'}).click()
+  await page.getByRole('button',{name:'İlk kullanım rehberi'}).click()
+  await page.getByRole('dialog').getByRole('button',{name:'Devam et'}).click()
+  expect(await page.evaluate(()=>window.permissionEvents)).toEqual(['location','notification','settings','location','notification'])
+  await context.close()
+})
+
+test('reading size buttons stay reachable during long scrolling', async ({page})=>{
+  await page.setViewportSize({width:360,height:640})
+  await page.goto('./')
+  await page.getByRole('button',{name:'Akşam',exact:true}).click()
+  await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  await page.getByRole('navigation',{name:'Adım Listesi'}).getByRole('button',{name:/Vâkıa/}).click()
+  const scroll=page.locator('.nx-read-scroll'), controls=scroll.locator('.nx-reading-controls')
+  const original=await controls.boundingBox()
+  await scroll.evaluate(el=>{el.scrollTop=el.scrollHeight*.7})
+  await expect.poll(()=>scroll.evaluate(el=>el.scrollTop)).toBeGreaterThan(200)
+  const after=await controls.boundingBox()
+  expect(Math.abs(after.y-original.y)).toBeLessThan(3)
+  const arabic=scroll.locator('.nx-arabic').first()
+  const before=await arabic.evaluate(el=>parseFloat(window.getComputedStyle(el).fontSize))
+  await controls.getByRole('button',{name:'Yazıyı büyüt'}).click()
+  await expect.poll(()=>arabic.evaluate(el=>parseFloat(window.getComputedStyle(el).fontSize))).toBeGreaterThan(before)
+  await expect(page.locator('.nx-read-dock')).toBeVisible()
+})

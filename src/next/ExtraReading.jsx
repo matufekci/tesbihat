@@ -14,7 +14,7 @@ export default function ExtraReading({ reading, scale, setScale, t, onClose }) {
     return ()=>{dialog.close();previous?.focus?.()}
   },[])
   return <dialog ref={ref} className="nx-dialog" aria-labelledby="nx-extra-title" onCancel={event=>{event.preventDefault();onClose()}}>
-    <div className="nx-extra-head"><button type="button" className="nx-extra-font" aria-label={t('fontSmall')} onClick={()=>setScale(s=>Math.max(.75,Math.round((s-.15)*20)/20))}>A−</button><button type="button" className="nx-extra-font" aria-label={t('fontLarge')} onClick={()=>setScale(s=>Math.min(1.6,Math.round((s+.15)*20)/20))}>A+</button><button className="nx-extra-close" type="button" onClick={onClose} aria-label={t('close')}>×</button></div>
+    <div className="nx-extra-head nx-extra-reading-controls"><button type="button" className="nx-extra-font" aria-label={t('fontSmall')} onClick={()=>setScale(s=>Math.max(.75,Math.round((s-.15)*20)/20))}>A−</button><button type="button" className="nx-extra-font" aria-label={t('fontLarge')} onClick={()=>setScale(s=>Math.min(1.6,Math.round((s+.15)*20)/20))}>A+</button><button className="nx-extra-close" type="button" onClick={onClose} aria-label={t('close')}>×</button></div>
     <article className="nx-paper" style={{'--read-scale':scale}}><h1 id="nx-extra-title">{reading.title}</h1>
       <Lines value={reading.arabic} className="nx-arabic" lang="ar" dir="rtl"/>
       <Lines value={reading.latin} className="nx-latin"/>
