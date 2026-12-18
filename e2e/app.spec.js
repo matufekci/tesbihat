@@ -64,7 +64,7 @@ test('new interface resumes isolated per-prayer progress and waits for confirmat
   await bead.click();await bead.click()
   await expect(page.locator('.nx-paper h1')).toHaveText('İstiğfar')
   await expect(page.getByRole('button',{name:/Okudum — Devam/})).toBeVisible()
-  expect(await page.evaluate(()=>window.vibrationCalls)).toEqual([50,90])
+  expect(await page.evaluate(()=>window.vibrationCalls)).toEqual([90,300])
   await page.getByRole('button',{name:/Okudum — Devam/}).click()
   await expect(page.locator('.nx-paper h1')).toHaveText('Selâm Zikri')
   await page.getByRole('button',{name:/Geri/}).first().click()
@@ -825,4 +825,23 @@ test('reading size buttons stay reachable during long scrolling', async ({page})
   await controls.getByRole('button',{name:'Yazıyı büyüt'}).click()
   await expect.poll(()=>arabic.evaluate(el=>parseFloat(window.getComputedStyle(el).fontSize))).toBeGreaterThan(before)
   await expect(page.locator('.nx-read-dock')).toBeVisible()
+})
+
+test('Android repeated counter signals its last three beads and finishes with a long pulse', async ({page})=>{
+  await page.addInitScript(()=>{
+    const now=new Date(),day=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`
+    localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({screen:'read',prayer:'sabah',vibration:true,sound:false,progress:{sabah:{index:4,counts:{tesbih:29},day}}}))
+    window.androidBridge={};window.pulses=[]
+    window.Capacitor={Plugins:{DeviceVibration:{vibrate:async args=>{window.pulses.push(args)}}}}
+  })
+  await page.goto('./')
+  await expect(page.locator('.nx-number b')).toHaveText('29')
+  const bead=page.locator('.nx-beads')
+  await bead.click();await bead.click();await bead.click();await bead.click()
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).progress.sabah.counts.tesbih)).toBe(33)
+  expect(await page.evaluate(()=>window.pulses)).toEqual([
+    {pattern:[25],amplitude:51}, {pattern:[45],amplitude:51},
+    {pattern:[90],amplitude:153}, {pattern:[300],amplitude:255},
+  ])
+  await expect(page.getByRole('button',{name:/Okudum — Devam/})).toBeVisible()
 })
