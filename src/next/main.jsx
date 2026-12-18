@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { App as NativeApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import '@fontsource/manrope/400.css'
 import '@fontsource/manrope/600.css'
 import '@fontsource/manrope/700.css'
@@ -78,6 +80,15 @@ function StepListDialog({steps,index,counts,target,t,onClose,onSelect,returnFocu
   </dialog>
 }
 
+function ExitDialog({m,onStay,onExit}) {
+  const ref=useRef(null),stayRef=useRef(null)
+  useEffect(()=>{const dialog=ref.current,previous=document.activeElement;dialog.showModal();stayRef.current?.focus();return ()=>{if(dialog.open)dialog.close();previous?.focus?.()}},[])
+  return <dialog ref={ref} className="nx-dialog nx-exit" aria-labelledby="nx-exit-title" aria-describedby="nx-exit-description" onCancel={event=>{event.preventDefault();onStay()}}>
+    <h2 id="nx-exit-title">{m('exitTitle')}</h2><p id="nx-exit-description">{m('exitDescription')}</p>
+    <div className="nx-exit-actions"><button ref={stayRef} type="button" className="nx-times-action" onClick={onStay}>{m('exitStay')}</button><button type="button" className="nx-primary" onClick={onExit}>{m('exitConfirm')}</button></div>
+  </dialog>
+}
+
 function CounterProgress({count,target}) {
   const fraction=Math.max(0,Math.min(1,count/target))
   return <div className="nx-number"><svg className="nx-count-ring" viewBox="0 0 48 48" aria-hidden="true"><circle className="nx-count-track" cx="24" cy="24" r="21"/><circle className="nx-count-value" cx="24" cy="24" r="21" pathLength="1" strokeDasharray="1" strokeDashoffset={1-fraction}/></svg><span><b>{count}</b> / {target}</span></div>
@@ -91,6 +102,8 @@ function App() {
   const [index,setIndex]=useState(initial.progress[initial.prayer].index),[counts,setCounts]=useState(initial.progress[initial.prayer].counts),[target,setTarget]=useState(initial.progress[initial.prayer].target),[progressDay,setProgressDay]=useState(initial.progress[initial.prayer].day),[done,setDone]=useState(initial.progress[initial.prayer].done),[day,setDay]=useState(localDay)
   const [savedProgress,setSavedProgress]=useState(initial.progress),[vibration,setVibration]=useState(initial.vibration),[sound,setSound]=useState(initial.sound),[fontScale,setFontScale]=useState(initial.fontScale),[cityId,setCityId]=useState(initial.cityId),[gps,setGps]=useState(initial.gps),[onlineTimes,setOnlineTimes]=useState(initial.onlineTimes),[autoPrayer,setAutoPrayer]=useState(initial.autoPrayer),[remindersEnabled,setRemindersEnabled]=useState(initial.remindersEnabled),[reminders,setReminders]=useState(initial.reminders)
   const [showMeaning,setShowMeaning]=useState(false),[showList,setShowList]=useState(false),[storageOk,setStorageOk]=useState(true),[returnScreen,setReturnScreen]=useState('home'),[extraReading,setExtraReading]=useState(null),[setupOpen,setSetupOpen]=useState(!initial.setupComplete),[setupComplete,setSetupComplete]=useState(initial.setupComplete)
+  const [exitOpen,setExitOpen]=useState(false)
+  const backHandler=useRef(()=>{})
   const [installPrompt,setInstallPrompt]=useState(null)
   useEffect(()=>{const h=e=>{e.preventDefault();setInstallPrompt(e)};window.addEventListener('beforeinstallprompt',h);return ()=>window.removeEventListener('beforeinstallprompt',h)},[])
   const [systemDark,setSystemDark]=useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
@@ -134,6 +147,20 @@ function App() {
   const beginSwipe=event=>{const touch=event.touches?.[0];if(!touch || event.touches.length!==1 || event.target.closest('button,a,input,select,textarea,[role="button"]') || touch.clientX<24 || touch.clientX>window.innerWidth-24){touchStart.current=null;return}touchStart.current={x:touch.clientX,y:touch.clientY,time:Date.now()}}
   const endSwipe=event=>{const start=touchStart.current;touchStart.current=null;const touch=event.changedTouches?.[0];if(!start||!touch)return;const dx=touch.clientX-start.x,dy=touch.clientY-start.y;if(Math.abs(dx)<64||Math.abs(dx)<Math.abs(dy)*1.25||Date.now()-start.time>900)return;if((dx>0)===(lang==='ar'))next();else changeStep(index-1)}
   const closeList=()=>setShowList(false)
+  backHandler.current=()=>{
+    // A modal owns the back action before the underlying screen does.
+    const modal=[...document.querySelectorAll('dialog:modal')].at(-1)
+    if(modal){modal.dispatchEvent(new window.Event('cancel',{cancelable:true}));return}
+    if(screen==='settings'){setScreen(returnScreen);return}
+    if(screen==='read'||screen==='complete'){setProgressDay(localDay());setScreen('home');return}
+    setExitOpen(true)
+  }
+  useEffect(()=>{
+    if(!Capacitor.isNativePlatform())return undefined
+    let disposed=false,subscription
+    NativeApp.addListener('backButton',()=>backHandler.current()).then(handle=>{if(disposed)handle.remove();else subscription=handle}).catch(()=>{})
+    return ()=>{disposed=true;subscription?.remove()}
+  },[])
   const section=index<COMMON_STEPS.length?t('sectionCommon'):index===steps.length-1?t('sectionClosing'):lang==='tr'?t('specialSection'+prayer[0].toUpperCase()+prayer.slice(1)):t('specialSection',{vakit:t('vakit'+prayer[0].toUpperCase()+prayer.slice(1))})
   const lines=(value,klass,props={})=>Array.isArray(value)?value.map((line,i)=><p className={klass} key={i} {...props}>{step.id==='salavat'?highlightSalavat(line,klass==='nx-arabic'):line}</p>):value?<p className={klass} {...props}>{step.id==='salavat'?highlightSalavat(value,klass==='nx-arabic'):value}</p>:null
   const isFullSurah=step.quran && (step.quran.from??1)===1 && (step.quran.to??Infinity)>=(QURAN[String(step.quran.sura)]?.at(-1)?.[0]??Infinity) && step.quran.sura!==1
@@ -166,6 +193,7 @@ function App() {
     {showList && screen==='read' && <StepListDialog steps={steps} index={index} counts={counts} target={target} t={t} returnFocus={listButton} onClose={closeList} onSelect={i=>changeStep(i)}/>}
     {setupOpen && <SetupGuide t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} online={onlineTimes} setRemindersEnabled={setRemindersEnabled} onClose={()=>{setSetupComplete(true);setSetupOpen(false)}}/>}
     {extraReading && <ExtraReading reading={extraReading==='rizik-duasi'?getRizikDuasi(lang):steps.find(item=>item.id===extraReading)} scale={fontScale} setScale={setFontScale} t={t} onClose={()=>setExtraReading(null)}/>}
+    {exitOpen && <ExitDialog m={m} onStay={()=>setExitOpen(false)} onExit={()=>{setExitOpen(false);NativeApp.exitApp().catch(()=>{})}}/>}
     <footer className="nx-footer"><span>RUHİ TESBİHAT</span></footer>
   </div>
 }

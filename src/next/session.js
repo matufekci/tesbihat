@@ -53,12 +53,22 @@ export function parseSession(value, day = localDay()) {
   }
 }
 
+// Set a comfortable starting point once; saved user choices are never overwritten on resize.
+export function initialFontScale(width) {
+  if (!Number.isFinite(width) || width <= 0) return 1
+  if (width <= 320) return .75
+  if (width <= 360) return .8
+  if (width <= 420) return .85
+  if (width <= 480) return .9
+  return 1
+}
+
 export function loadSession(storage) {
   try {
     const saved=(storage ?? globalThis.localStorage)?.getItem(STORAGE_KEY)
     // Preserve every existing preview preference; match the original defaults only on first install.
     const firstVisit=saved === null || saved === undefined
-    return parseSession(firstVisit ? {cityId:'diyarbakir',autoPrayer:true,vibration:true,onlineTimes:true,setupComplete:false} : JSON.parse(saved))
+    return parseSession(firstVisit ? {cityId:'diyarbakir',autoPrayer:true,vibration:true,onlineTimes:true,setupComplete:false,fontScale:initialFontScale(globalThis.innerWidth)} : JSON.parse(saved))
   }
   catch { return parseSession(null) }
 }

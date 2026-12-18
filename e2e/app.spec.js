@@ -273,6 +273,7 @@ test('native preview configures only its own reminder planner and can cancel it'
   await page.addInitScript(()=>{
     window.nextPlannerCalls=[]
     localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',remindersEnabled:true,reminders:{sabah:{enabled:true,delay:30}}}))
+    window.androidBridge={}
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{
       NextReminderPlanner:{configure:async plan=>window.nextPlannerCalls.push({method:'configure',plan}),cancel:async()=>window.nextPlannerCalls.push({method:'cancel'}),status:async()=>({notificationsEnabled:true,channelEnabled:true,exactAllowed:true,batteryUnrestricted:true,nextAt:0}),openAlarmSettings:async()=>{}},
       ReminderPlanner:{configure:async()=>{throw new Error('main planner used')},cancel:async()=>{throw new Error('main planner used')}},
@@ -429,6 +430,7 @@ test('preview retains chosen location when GPS fails and schedules online times'
     localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',onlineTimes:true,remindersEnabled:true}))
     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition:(_,fail)=>fail({code:1})}})
     window.nextPlannerCalls=[]
+    window.androidBridge={}
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{NextReminderPlanner:{configure:async plan=>window.nextPlannerCalls.push(plan),cancel:async()=>{},status:async()=>({}),openAlarmSettings:async()=>{}}}}
   })
   await page.route('https://api.aladhan.com/**',route=>route.fulfill({json:{data:{timings:{Fajr:'05:00',Sunrise:'06:30',Dhuhr:'12:00',Asr:'15:00',Maghrib:'18:00',Isha:'19:30'}}}}))
@@ -497,6 +499,7 @@ test('native preview keeps reminders enabled if Android cancellation fails', asy
   const page=await context.newPage()
   await page.addInitScript(()=>{
     localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',remindersEnabled:true}))
+    window.androidBridge={}
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{NextReminderPlanner:{configure:async()=>{},cancel:async()=>{throw new Error('cancel failed')},status:async()=>({}),openAlarmSettings:async()=>{}}}}
   })
   await page.goto('./yeni-tasarim/')
@@ -648,6 +651,7 @@ test('setup offers device settings when native permissions are denied', async ({
     localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',setupComplete:true}))
     Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition:(_ok,fail)=>fail({code:1})}})
     window.openedSettings=0
+    window.androidBridge={}
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{SettingsLauncher:{openAppSettings:async()=>{window.openedSettings++}},NextReminderPlanner:{cancel:async()=>{},status:async()=>({})}}}
   })
   await page.goto('./')
@@ -712,6 +716,7 @@ test('native plan retains yesterday’s actual displayed prayer time after midni
   await page.addInitScript(()=>{
     localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({cityId:'diyarbakir',onlineTimes:true,remindersEnabled:true}))
     window.plans=[]
+    window.androidBridge={}
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{NextReminderPlanner:{configure:async plan=>window.plans.push(plan),cancel:async()=>{},status:async()=>({})}}}
   })
   await page.route('**/v1/timings/**',route=>route.fulfill({json:{data:{timings:{Fajr:'05:00',Sunrise:'06:30',Dhuhr:'12:00',Asr:'15:00',Maghrib:'18:00',Isha:'23:55'}}}}))
@@ -720,4 +725,49 @@ test('native plan retains yesterday’s actual displayed prayer time after midni
   await page.clock.fastForward('11:00')
   await expect.poll(()=>page.evaluate(()=>window.plans.some(p=>p.date==='2026-04-13' && p.previousDate==='2026-04-12' && p.previousMinutes[4]===1435))).toBe(true)
   await context.close()
+})
+
+test('Android back closes dialogs, returns to previous screens and asks before exit', async ({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={}
+    window.exitCalls=0
+    window.Capacitor={
+      PluginHeaders:[{name:'App',methods:[{name:'addListener',rtype:'callback'},{name:'removeListener',rtype:'callback'},{name:'exitApp',rtype:'promise'}]}],
+      nativeCallback:(plugin,method,options,callback)=>{if(plugin==='App'&&method==='addListener'&&options.eventName==='backButton')window.hardwareBack=callback;return Promise.resolve('listener')},
+      nativePromise:(plugin,method)=>{if(plugin==='App'&&method==='exitApp')window.exitCalls++;return Promise.resolve()},
+    }
+  })
+  await page.goto('./')
+  await expect.poll(()=>page.evaluate(()=>typeof window.hardwareBack)).toBe('function')
+  const back=()=>page.evaluate(()=>window.hardwareBack({canGoBack:false}))
+  await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  await expect(page.getByRole('dialog')).toBeVisible();await back();await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).first().click()
+  await back();await expect(page.locator('.nx')).toHaveAttribute('data-screen','read')
+  await back();await expect(page.locator('.nx')).toHaveAttribute('data-screen','home')
+  await back();await expect(page.getByRole('dialog')).toContainText('Uygulamadan çıkmak istediğinizden emin misiniz?')
+  await back();await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await page.evaluate(()=>window.exitCalls)).toBe(0)
+  await back();await page.getByRole('button',{name:'Evet, çık'}).click()
+  await expect.poll(()=>page.evaluate(()=>window.exitCalls)).toBe(1)
+})
+
+test('first visit fits reading text to narrow screens and keeps chosen size', async ({page})=>{
+  await page.setViewportSize({width:320,height:700})
+  await page.addInitScript(()=>{if(!window.sessionStorage.getItem('fontScaleTest'))localStorage.removeItem('ruhi.next.preview.v1')})
+  await page.goto('./')
+  await page.getByRole('dialog').getByRole('button',{name:'Kapat'}).click()
+  await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).fontScale)).toBe(.75)
+  const arabic=page.locator('.nx-read-scroll .nx-arabic').first()
+  const before=await arabic.evaluate(el=>parseFloat(window.getComputedStyle(el).fontSize))
+  expect(before).toBeLessThan(25)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true)
+  await page.getByRole('button',{name:'Yazıyı büyüt'}).click()
+  await expect.poll(()=>arabic.evaluate(el=>parseFloat(window.getComputedStyle(el).fontSize))).toBeGreaterThan(before)
+  // The next reload must not recalculate an explicitly selected preference.
+  await page.evaluate(()=>window.sessionStorage.setItem('fontScaleTest','ready'))
+  await page.reload()
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).fontScale)).toBe(.9)
 })

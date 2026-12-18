@@ -36,7 +36,7 @@
 .nx-read-scroll .nx-reading-controls button{min-height:38px;min-width:44px}
 .nx-read-scroll .nx-paper{padding:18px clamp(18px,5vw,38px)}
 .nx-read-scroll .nx-paper h1{margin:12px 0 8px}
-.nx-read-scroll .nx-arabic{margin:10px auto;line-height:1.9}
+.nx-read-scroll .nx-arabic{margin:10px auto;line-height:2.2}
 .nx-read-scroll .nx-latin,.nx-read-scroll .nx-meaning-text{margin:8px auto}
 .nx-read-scroll .nx-meaning{margin-top:12px}
 .nx-read-dock{flex:none;padding:6px 0 max(6px,env(safe-area-inset-bottom,0px));background:var(--bg)}
@@ -82,3 +82,5 @@
 .nx-times dl div{border-radius:12px}.nx-target-complete{justify-content:center;margin:0 0 6px}
 
 .nx-target-total{text-align:center;color:var(--muted);font-size:13px;margin:0 0 5px}
+
+.nx-exit{max-width:420px;padding:24px;line-height:1.7}.nx-exit h2{font:25px/1.35 Georgia,serif;margin:0 0 12px}.nx-exit-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}.nx-exit-actions .nx-times-action{margin:0}.nx-exit-actions .nx-primary{min-height:44px;padding:0 16px}
