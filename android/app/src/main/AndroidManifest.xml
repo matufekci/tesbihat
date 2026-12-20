@@ -19,12 +19,56 @@
             android:launchMode="singleTask"
             android:exported="true">
 
+        </activity>
+
+        <activity-alias android:name=".LauncherIcon_system" android:targetActivity=".MainActivity"
+            android:label="@string/app_name" android:icon="@mipmap/theme_icon_system"
+            android:roundIcon="@mipmap/theme_icon_system" android:enabled="false" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".LauncherIcon_dark" android:targetActivity=".MainActivity"
+            android:label="@string/app_name" android:icon="@mipmap/theme_icon_dark"
+            android:roundIcon="@mipmap/theme_icon_dark" android:enabled="${mainActivityEnabled}" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherIcon_light" android:targetActivity=".MainActivity"
+            android:label="@string/app_name" android:icon="@mipmap/theme_icon_light"
+            android:roundIcon="@mipmap/theme_icon_light" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherIcon_amoled" android:targetActivity=".MainActivity"
+            android:label="@string/app_name" android:icon="@mipmap/theme_icon_amoled"
+            android:roundIcon="@mipmap/theme_icon_amoled" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherIcon_rose" android:targetActivity=".MainActivity"
+            android:label="@string/app_name" android:icon="@mipmap/theme_icon_rose"
+            android:roundIcon="@mipmap/theme_icon_rose" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherIcon_rose_dark" android:targetActivity=".MainActivity"
+            android:label="@string/app_name" android:icon="@mipmap/theme_icon_rose_dark"
+            android:roundIcon="@mipmap/theme_icon_rose_dark" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Isolated preview entry and alarms use separate storage and PendingIntents. -->
         <activity android:name=".PreviewActivity" android:exported="false"

@@ -20,7 +20,12 @@ import { usePrayerTimes } from './use-prayer-times.js'
 import ExtraReading from './ExtraReading.jsx'
 import SetupGuide from './SetupGuide.jsx'
 import Reminders from './Reminders.jsx'
-import mark from './assets/ruhi-mark.webp'
+import darkIcon from './assets/icons/dark.webp'
+import lightIcon from './assets/icons/light.webp'
+import amoledIcon from './assets/icons/amoled.webp'
+import roseIcon from './assets/icons/rose.webp'
+import roseDarkIcon from './assets/icons/rose-dark.webp'
+import { updateLauncherIcon } from './launcher-icon.js'
 import { hijriFromIntl } from '../lib/prayer.js'
 import { chime, highlightSalavat } from './reading-effects.jsx'
 import { counterVibration, counterAmplitude } from '../lib/counter-vibration.js'
@@ -32,6 +37,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !window.Capacitor?.i
     navigator.serviceWorker.register('./sw.js').catch(() => { /* Preview remains usable online. */ })
   })
 }
+
+const themeIcons = { dark:darkIcon, light:lightIcon, amoled:amoledIcon, rose:roseIcon, 'rose-dark':roseDarkIcon }
 
 const themeKey = { system:'themeSystem',dark:'themeDark',light:'themeLight',amoled:'themeAmoled',rose:'themeRose','rose-dark':'themeRoseDark' }
 
@@ -102,7 +109,7 @@ function App() {
   const [index,setIndex]=useState(initial.progress[initial.prayer].index),[counts,setCounts]=useState(initial.progress[initial.prayer].counts),[target,setTarget]=useState(initial.progress[initial.prayer].target),[progressDay,setProgressDay]=useState(initial.progress[initial.prayer].day),[done,setDone]=useState(initial.progress[initial.prayer].done),[day,setDay]=useState(localDay)
   const [savedProgress,setSavedProgress]=useState(initial.progress),[vibration,setVibration]=useState(initial.vibration),[sound,setSound]=useState(initial.sound),[fontScale,setFontScale]=useState(initial.fontScale),[cityId,setCityId]=useState(initial.cityId),[gps,setGps]=useState(initial.gps),[onlineTimes,setOnlineTimes]=useState(initial.onlineTimes),[autoPrayer,setAutoPrayer]=useState(initial.autoPrayer),[remindersEnabled,setRemindersEnabled]=useState(initial.remindersEnabled),[reminders,setReminders]=useState(initial.reminders)
   const [showMeaning,setShowMeaning]=useState(false),[showList,setShowList]=useState(false),[storageOk,setStorageOk]=useState(true),[returnScreen,setReturnScreen]=useState('home'),[extraReading,setExtraReading]=useState(null),[setupOpen,setSetupOpen]=useState(!initial.setupComplete),[setupComplete,setSetupComplete]=useState(initial.setupComplete)
-  const [exitOpen,setExitOpen]=useState(false)
+  const [exitOpen,setExitOpen]=useState(false),[iconError,setIconError]=useState(false)
   const backHandler=useRef(()=>{})
   const [installPrompt,setInstallPrompt]=useState(null)
   useEffect(()=>{const h=e=>{e.preventDefault();setInstallPrompt(e)};window.addEventListener('beforeinstallprompt',h);return ()=>window.removeEventListener('beforeinstallprompt',h)},[])
@@ -114,6 +121,18 @@ function App() {
   const step=steps[Math.min(index,steps.length-1)], count=counts[step.id] ?? 0
   const stepTarget=step.id==='la-ilahe'?target:step.target ?? 1
   const effectiveTheme=theme==='system'?(systemDark?'dark':'light'):theme
+  useEffect(()=>{
+    const plugin=window.Capacitor?.Plugins?.LauncherIcon
+    if(!Capacitor.isNativePlatform() || !plugin?.setTheme)return undefined
+    let active=true
+    updateLauncherIcon(plugin,theme).then(()=>{if(active)setIconError(false)}).catch(()=>{if(active)setIconError(true)})
+    return ()=>{active=false}
+  },[theme])
+  useEffect(()=>{
+    let favicon=document.querySelector('link[rel="icon"]')
+    if(!favicon){favicon=document.createElement('link');favicon.rel='icon';document.head.appendChild(favicon)}
+    favicon.type='image/webp';favicon.href=themeIcons[effectiveTheme]
+  },[effectiveTheme])
   useEffect(()=>{ const m=window.matchMedia('(prefers-color-scheme: dark)');const h=(e)=>setSystemDark(e.matches);m.addEventListener?.('change',h);return ()=>m.removeEventListener?.('change',h) },[])
   useEffect(()=>{const refresh=()=>setDay(localDay());const timer=window.setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);return ()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}},[])
   useEffect(()=>{
@@ -167,8 +186,9 @@ function App() {
   const quranMeals=step.quran ? mealsOf(lang,step.quran.sura) ?? {} : {}
   const verses=step.quran ? (QURAN[String(step.quran.sura)]??[]).filter(([n])=>n >= (step.quran.from??1) && n <= (step.quran.to??Infinity)) : []
   return <div className="nx" data-skin={effectiveTheme} data-screen={screen}>
-    <header className="nx-top"><a href="./" className="nx-brand" aria-label={t('appTitle')}><img src={mark} alt="" width="42" height="42"/><b>ruhi<small>TESBİHAT</small></b></a><button onClick={openSettings} className="nx-link">{screen==='settings'?t('back'):t('settingsHeading')}</button></header>
+    <header className="nx-top"><a href="./" className="nx-brand" aria-label={t('appTitle')}><img src={themeIcons[effectiveTheme]} alt="" width="42" height="42"/><b>ruhi<small>TESBİHAT</small></b></a><button onClick={openSettings} className="nx-link">{screen==='settings'?t('back'):t('settingsHeading')}</button></header>
     {!storageOk && <p className="nx-warning" role="alert">{m('storageError')}</p>}
+    {iconError && <p className="nx-warning" role="status">{m('launcherIconError')}</p>}
     {screen==='home' && <main className="nx-hero"><div className="nx-hero-image" aria-hidden="true"/><div className="nx-hero-content"><p className="nx-overline">RUHİ TESBİHAT</p><p className="nx-date">{hijriFromIntl(schedule.now,lang)} · {new Intl.DateTimeFormat(langById(lang).intl,{calendar:'gregory',weekday:'long',day:'numeric',month:'long'}).format(schedule.now)}</p><p lang="ar" dir="rtl" className="nx-basmala">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</p><h1>{m('headline')}<br/><em>{m('headlineEm')}</em></h1><div className="nx-prayers" role="group" aria-label={t('vakitPick')}><button aria-pressed={autoPrayer} onClick={()=>setAutoPrayer(true)}>{t('autoChip')}</button>{PRAYERS.map(id=><button key={id} aria-pressed={!autoPrayer&&prayer===id} onClick={()=>{setAutoPrayer(false);choosePrayer(id)}}>{t('vakit'+id[0].toUpperCase()+id.slice(1))}</button>)}</div><button className="nx-primary" onClick={()=>{const today=localDay();const current=progressForDay(prayer,{index,counts,target,day:progressDay,done},today);setIndex(current.index);setCounts(current.counts);setTarget(current.target);setProgressDay(current.day);setDone(current.done);setScreen(current.done?'complete':'read')}}>{t('startCta')} <span>↗</span></button></div></main>}
     {screen==='home' && <button type="button" className="nx-setup-open" onClick={()=>setSetupOpen(true)}>{m('setupGuide')}</button>}
     {screen==='home' && <section className="nx-home-verse"><p lang="ar" dir="rtl">{diyanetAyah(4,103)}</p><p>{t('startVerseTr')}</p></section>}

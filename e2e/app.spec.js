@@ -893,3 +893,28 @@ test('completion exit explains browser limitation instead of pretending to close
   await page.getByRole('button',{name:'Biraz daha kal'}).click()
   await expect(page.locator('.nx')).toHaveAttribute('data-screen','complete')
 })
+
+test('theme selection updates the visible icon and sends launcher selections to Android', async ({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={};window.iconThemes=[]
+    window.Capacitor={Plugins:{LauncherIcon:{setTheme:async ({theme})=>{window.iconThemes.push(theme)}}}}
+  })
+  await page.emulateMedia({colorScheme:'light'})
+  await page.goto('./')
+  await expect.poll(()=>page.evaluate(()=>window.iconThemes)).toEqual(['dark'])
+  const logo=page.locator('.nx-brand img')
+  const original=await logo.getAttribute('src')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  for(const [label,key] of [['Açık','light'],['AMOLED','amoled'],['Gül Kurusu','rose'],['Koyu Gül Kurusu','rose-dark'],['Sistem','system']]) {
+    await page.getByRole('button',{name:label,exact:true}).click()
+    await expect.poll(()=>page.evaluate(()=>window.iconThemes.at(-1))).toBe(key)
+  }
+  await expect(page.locator('.nx')).toHaveAttribute('data-skin','light')
+  const light=await logo.getAttribute('src')
+  expect(light).not.toBe(original)
+  await page.emulateMedia({colorScheme:'dark'})
+  await expect(page.locator('.nx')).toHaveAttribute('data-skin','dark')
+  await expect(logo).toHaveAttribute('src',original)
+  await expect.poll(()=>page.evaluate(()=>window.iconThemes.at(-1))).toBe('system')
+  await expect.poll(()=>page.evaluate(()=>document.querySelector('link[rel="icon"]').href)).toContain(original)
+})

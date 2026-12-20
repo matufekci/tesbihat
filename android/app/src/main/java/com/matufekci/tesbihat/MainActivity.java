@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         // Cancel alarms left by the retired scheduler on upgrade.
         try { ReminderScheduler.disable(this); }
         catch (RuntimeException error) { android.util.Log.w("RuhiTesbihat", "Legacy alarm cancellation failed", error); }
+        registerPlugin(LauncherIconPlugin.class);
         registerPlugin(SettingsLauncherPlugin.class);
         registerPlugin(NextReminderPlannerPlugin.class);
         registerPlugin(DeviceVibrationPlugin.class);
