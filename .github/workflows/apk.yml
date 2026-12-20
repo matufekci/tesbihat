@@ -91,7 +91,11 @@ jobs:
             -storetype PKCS12 -storepass:env RUHI_KEYSTORE_PASSWORD -keypass:env RUHI_KEY_PASSWORD \
             -alias "$RUHI_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Temporary CI Test'
           chmod +x ./gradlew
-          ./gradlew assembleDebug -PstableSigning --no-daemon
+          ./gradlew assembleDebug -PstableSigning --no-daemon > "$RUNNER_TEMP/gradle-test.log" 2>&1 || {
+            message=$(tail -70 "$RUNNER_TEMP/gradle-test.log" | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=Android build failure::$message"
+            exit 1
+          }
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$apksigner"
           "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/test-signature.txt"
