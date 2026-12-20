@@ -90,3 +90,5 @@
 .nx-read-scroll .nx-reading-controls{position:sticky;top:0;z-index:2;padding:4px;background:var(--bg);border-radius:12px}
 .nx-read-scroll .nx-reading-controls button{min-height:44px}
 .nx-extra-reading-controls{position:sticky;top:-18px;z-index:2;padding:8px 0;background:var(--shell)}
+
+.nx-complete-actions{display:grid;gap:10px;width:min(100%,320px);margin:24px auto 0}.nx-complete .nx-complete-actions .nx-primary{margin:0;justify-content:center;padding:0 16px}.nx-complete-secondary{min-height:48px;border:1px solid var(--panel-muted);border-radius:11px;background:transparent;color:var(--panel-ink);font-weight:700;padding:10px 16px}.nx-complete-actions .nx-primary{border-radius:11px}

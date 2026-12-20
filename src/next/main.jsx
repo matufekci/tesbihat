@@ -80,12 +80,12 @@ function StepListDialog({steps,index,counts,target,t,onClose,onSelect,returnFocu
   </dialog>
 }
 
-function ExitDialog({m,onStay,onExit}) {
+function ExitDialog({m,onStay,onExit,native}) {
   const ref=useRef(null),stayRef=useRef(null)
   useEffect(()=>{const dialog=ref.current,previous=document.activeElement;dialog.showModal();stayRef.current?.focus();return ()=>{if(dialog.open)dialog.close();previous?.focus?.()}},[])
   return <dialog ref={ref} className="nx-dialog nx-exit" aria-labelledby="nx-exit-title" aria-describedby="nx-exit-description" onCancel={event=>{event.preventDefault();onStay()}}>
-    <h2 id="nx-exit-title">{m('exitTitle')}</h2><p id="nx-exit-description">{m('exitDescription')}</p>
-    <div className="nx-exit-actions"><button ref={stayRef} type="button" className="nx-times-action" onClick={onStay}>{m('exitStay')}</button><button type="button" className="nx-primary" onClick={onExit}>{m('exitConfirm')}</button></div>
+    <h2 id="nx-exit-title">{m('exitTitle')}</h2><p id="nx-exit-description">{m(native?'exitDescription':'exitWebHint')}</p>
+    <div className="nx-exit-actions"><button ref={stayRef} type="button" className="nx-times-action" onClick={onStay}>{m('exitStay')}</button>{native && <button type="button" className="nx-primary" onClick={onExit}>{m('exitConfirm')}</button>}</div>
   </dialog>
 }
 
@@ -189,11 +189,11 @@ function App() {
       <div className="nx-nav"><button disabled={index===0} onClick={event=>changeStep(index-1,event.detail===0)}>← {t('back')}</button>{step.type==='counter' && stepTarget>1 && <button type="button" disabled={count===0} onClick={()=>setCounts(c=>({...c,[step.id]:0}))}>{m('resetCounter')}</button>}<button onClick={event=>next(event.detail===0)}>{t('nextStep')} →</button></div>
       </div>
     </main>}
-    {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><button className="nx-link" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>{t('back')}</button><button className="nx-primary" onClick={()=>{setCounts({});setIndex(0);setTarget(20);setDone(false);setProgressDay(localDay());setScreen('home')}}>{t('restart')} →</button></div></main>}
+    {screen==='complete' && <main className="nx-page nx-complete"><div className="nx-paper"><h1>{t('doneTitle')}</h1><p>{t('doneSub')}</p><div className="nx-complete-actions"><button type="button" className="nx-primary" onClick={()=>{setProgressDay(localDay());setScreen('home')}}>{m('completeHome')}</button><button type="button" className="nx-complete-secondary" onClick={()=>setExitOpen(true)}>{m('completeExit')}</button><button type="button" className="nx-complete-secondary" onClick={()=>{setCounts({});setIndex(0);setTarget(20);setDone(false);setProgressDay(localDay());setScreen('home')}}>{t('restart')}</button></div></div></main>}
     {showList && screen==='read' && <StepListDialog steps={steps} index={index} counts={counts} target={target} t={t} returnFocus={listButton} onClose={closeList} onSelect={i=>changeStep(i)}/>}
     {setupOpen && <SetupGuide autoRequest={!setupComplete} t={t} m={m} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} setGps={setGps} setCityId={setCityId} canRemind={schedule.valid} online={onlineTimes} setRemindersEnabled={setRemindersEnabled} onClose={()=>{setSetupComplete(true);setSetupOpen(false)}}/>}
     {extraReading && <ExtraReading reading={extraReading==='rizik-duasi'?getRizikDuasi(lang):steps.find(item=>item.id===extraReading)} scale={fontScale} setScale={setFontScale} t={t} onClose={()=>setExtraReading(null)}/>}
-    {exitOpen && <ExitDialog m={m} onStay={()=>setExitOpen(false)} onExit={()=>{setExitOpen(false);NativeApp.exitApp().catch(()=>{})}}/>}
+    {exitOpen && <ExitDialog native={Capacitor.isNativePlatform()} m={m} onStay={()=>setExitOpen(false)} onExit={()=>{setExitOpen(false);NativeApp.exitApp().catch(()=>{})}}/>}
     <footer className="nx-footer"><span>RUHİ TESBİHAT</span></footer>
   </div>
 }

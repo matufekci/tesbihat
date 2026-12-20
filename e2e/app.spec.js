@@ -845,3 +845,51 @@ test('Android repeated counter signals its last three beads and finishes with a 
   ])
   await expect(page.getByRole('button',{name:/Okudum — Devam/})).toBeVisible()
 })
+
+for (const prayer of ['sabah','ogle','ikindi','aksam','yatsi']) {
+  test(`${prayer} completion offers return home without resetting progress`, async ({page})=>{
+    await page.addInitScript(prayerId=>{
+      const now=new Date(),day=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`
+      localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({screen:'read',prayer:prayerId,sound:false,vibration:false,progress:{[prayerId]:{index:999,counts:{tesbih:33},day}}}))
+    },prayer)
+    await page.setViewportSize({width:320,height:700})
+    await page.goto('./')
+    await expect(page.locator('.nx-paper h1')).toHaveText('Fâtiha-i Şerîfe')
+    await page.locator('.nx-continue').click()
+    await expect(page.getByRole('heading',{name:'Vird Tamamlandı'})).toBeVisible()
+    await expect(page.getByRole('button',{name:'Uygulamadan Çık'})).toBeVisible()
+    await expect(page.getByRole('button',{name:'Baştan Başla'})).toBeVisible()
+    await page.getByRole('button',{name:'Ana Ekrana Dön'}).click()
+    await expect(page.locator('.nx')).toHaveAttribute('data-screen','home')
+    await expect.poll(()=>page.evaluate(id=>JSON.parse(localStorage.getItem('ruhi.next.preview.v1')).progress[id],prayer)).toMatchObject({done:true,counts:{tesbih:33}})
+  })
+}
+
+test('completion exit asks for confirmation on Android and honours cancellation', async ({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={};window.exitCalls=0
+    window.Capacitor={PluginHeaders:[{name:'App',methods:[{name:'addListener',rtype:'callback'},{name:'removeListener',rtype:'callback'},{name:'exitApp',rtype:'promise'}]}],
+      nativeCallback:()=>Promise.resolve('listener'),
+      nativePromise:(_plugin,method)=>{if(method==='exitApp')window.exitCalls++;return Promise.resolve()}}
+    localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({screen:'complete',progress:{sabah:{done:true}}}))
+  })
+  await page.goto('./')
+  const exit=page.getByRole('button',{name:'Uygulamadan Çık'})
+  await exit.click();const dialog=page.getByRole('dialog')
+  await expect(dialog).toContainText('Uygulamadan çıkmak istediğinizden emin misiniz?')
+  await dialog.getByRole('button',{name:'Biraz daha kal'}).click()
+  await expect(dialog).toHaveCount(0);await expect(exit).toBeFocused()
+  expect(await page.evaluate(()=>window.exitCalls)).toBe(0)
+  await exit.click();await dialog.getByRole('button',{name:'Evet, çık'}).click()
+  await expect.poll(()=>page.evaluate(()=>window.exitCalls)).toBe(1)
+})
+
+test('completion exit explains browser limitation instead of pretending to close', async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({screen:'complete',progress:{sabah:{done:true}}})))
+  await page.goto('./')
+  await page.getByRole('button',{name:'Uygulamadan Çık'}).click()
+  await expect(page.getByRole('dialog')).toContainText('Tarayıcıdan çıkmak için bu sekmeyi kapatabilirsiniz.')
+  await expect(page.getByRole('button',{name:'Evet, çık'})).toHaveCount(0)
+  await page.getByRole('button',{name:'Biraz daha kal'}).click()
+  await expect(page.locator('.nx')).toHaveAttribute('data-screen','complete')
+})
