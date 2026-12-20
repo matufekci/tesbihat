@@ -15,7 +15,7 @@ export function detectPrayer(times, now) {
   for(let i=values.length-1;i>=0;i--) if(current>=values[i]) return ORDER[i][0]
   return 'yatsi'
 }
-export default function PrayerTimes({ m, t, lang, cityId, setCityId, setGps, online, setOnline, auto, choosePrayer, chooseManual, schedule }) {
+export default function PrayerTimes({ visible, m, t, lang, cityId, setCityId, setGps, online, setOnline, auto, choosePrayer, chooseManual, schedule }) {
   const [status,setStatus]=useState('idle'), [expanded,setExpanded]=useState(false)
   const {now,location,valid:zoneOk,times,source,updatedAt}=schedule
   const request=()=>{
@@ -35,6 +35,7 @@ export default function PrayerTimes({ m, t, lang, cityId, setCityId, setGps, onl
   const locale=langById(lang).intl
   const deviceZone=Intl.DateTimeFormat().resolvedOptions().timeZone || '—'
   useEffect(()=>{if(auto && detected)choosePrayer(detected)},[auto,detected]) // eslint-disable-line react-hooks/exhaustive-deps
+  if(!visible)return null
   const label=id=>id==='imsak'?m('imsak'):id==='sunrise'?m('sunrise'):t('vakit'+id[0].toUpperCase()+id.slice(1))
   return <section className="nx-times" aria-label={m('timesTitle')}>
     <button className="nx-times-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{m('timesTitle')} <span aria-hidden="true">{expanded?'−':'+'}</span></button>

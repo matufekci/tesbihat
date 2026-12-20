@@ -88,7 +88,10 @@ export default function Reminders({schedule,cityId,setCityId,setGps,enabled,setE
       setGps({lat,lng});setCityId('');setGpsStatus('ready')
     },()=>setGpsStatus('denied'),{enableHighAccuracy:false,timeout:15000,maximumAge:300000})
   }
-  if(showHome) return <details className="nx-times nx-quick-settings"><summary className="nx-times-toggle">{t('quickSettings')}</summary><div className="nx-times-content">
+  if(!showSettings)return null
+  const label=id=>t('vakit'+id[0].toUpperCase()+id.slice(1))
+  const refresh=()=>native && planner && planner.status().then(setHealth).catch(()=>setHealth({unavailable:true}))
+  return <>{showHome && <details className="nx-times nx-quick-settings"><summary className="nx-times-toggle">{t('quickSettings')}</summary><div className="nx-times-content">
     <label htmlFor="nx-quick-city">{m('chooseCity')}</label>{' '}<select id="nx-quick-city" value={cityId} onChange={event=>{setGps(null);setCityId(event.target.value);setGpsStatus('')}}><option value="">{m('noCity')}</option>{CITIES.map(city=><option key={city.id} value={city.id}>{city.name}</option>)}</select>
     <button type="button" className="nx-times-action" onClick={quickLocation} disabled={gpsStatus==='loading'}>{gpsStatus==='loading'?m('locating'):m('useLocation')}</button>
     {online && <p>{m('onlinePrivacy')}</p>}
@@ -97,11 +100,8 @@ export default function Reminders({schedule,cityId,setCityId,setGps,enabled,setE
     {error && <p role="alert">{m(error==='native'?'reminderNative':error==='city'?'reminderNeedCity':error==='schedule'?'reminderScheduleError':'reminderDenied')}</p>}
     {enabled && !valid && <p role="status">{m('reminderNeedCity')}</p>}
     {enabled && <label>{m('allReminders')} <select aria-label={m('allReminders')} value="" onChange={event=>{const delay=Number(event.target.value);setReminders(current=>Object.fromEntries(PRAYERS.map(id=>[id,{...current[id],delay}])))}}><option value="" disabled>{m('allReminders')}</option>{DELAYS.map(n=><option key={n} value={n}>{t('reminderOption',{m:n})}</option>)}</select></label>}
-  </div></details>
-  if(!showSettings)return null
-  const label=id=>t('vakit'+id[0].toUpperCase()+id.slice(1))
-  const refresh=()=>native && planner && planner.status().then(setHealth).catch(()=>setHealth({unavailable:true}))
-  return <section className="nx-paper nx-reminders"><h2>{native?t('notifGroup'):m('reminderPreview')}</h2><p>{native?t('notifHint'):m('reminderWebHint')}</p><p>{m('reminderNeedCity')}</p>{valid && <p>{m('reminderSource')}: {t(source==='aladhan'?'sourceOnline':'sourceOffline')} · {m('reminderTomorrow')}</p>}
+  </div></details>}
+  <section className="nx-paper nx-reminders"><h2>{native?t('notifGroup'):m('reminderPreview')}</h2><p>{native?t('notifHint'):m('reminderWebHint')}</p><p>{m('reminderNeedCity')}</p>{valid && <p>{m('reminderSource')}: {t(source==='aladhan'?'sourceOnline':'sourceOffline')} · {m('reminderTomorrow')}</p>}
     <button type="button" role="switch" className="nx-reminder-switch" aria-label={m('reminderState')} aria-checked={enabled} onClick={toggle}>{m(enabled?'on':'off')}</button>
     {error && <p role="alert">{m(error==='native'?'reminderNative':error==='city'?'reminderNeedCity':error==='schedule'?'reminderScheduleError':'reminderDenied')}</p>}
     {enabled && !valid && <p role="status">{m('reminderNeedCity')}</p>}
@@ -109,5 +109,5 @@ export default function Reminders({schedule,cityId,setCityId,setGps,enabled,setE
     {!native && <details><summary>{t('healthTitle')}</summary><p>{t('notificationPermissionLabel')}: {t(typeof Notification!=='undefined' && Notification.permission==='granted'?'healthOn':'healthOff')}</p><p>{t('nextReminder')}: {enabled && valid && times && upcomingReminders(new Date(),times,reminders,previousTimes).length ? new Intl.DateTimeFormat(undefined,{dateStyle:'short',timeStyle:'short'}).format(upcomingReminders(new Date(),times,reminders,previousTimes)[0].when) : t('noneScheduled')}</p><p>{t('healthWebHint')}</p></details>}
     {enabled && <label>{t('reminderLabel')} <select aria-label={t('reminderLabel')} value="" onChange={e=>{const delay=Number(e.target.value);setReminders(current=>Object.fromEntries(PRAYERS.map(id=>[id,{...current[id],delay}])) )}}><option value="" disabled>{m('allReminders')}</option>{DELAYS.map(n=><option key={n} value={n}>{t('reminderOption',{m:n})}</option>)}</select></label>}
     {enabled && PRAYERS.map(id=><div className="nx-reminder-row" key={id}><label htmlFor={`nx-delay-${id}`}>{label(id)}</label><select id={`nx-delay-${id}`} aria-label={`${label(id)} · ${t('reminderLabel')}`} disabled={!reminders[id].enabled} value={reminders[id].delay} onChange={e=>setReminders(r=>({...r,[id]:{...r[id],delay:Number(e.target.value)}}))}>{DELAYS.map(n=><option key={n} value={n}>{t('reminderOption',{m:n})}</option>)}</select><button type="button" className="nx-reminder-switch" role="switch" aria-label={`${label(id)} · ${m('reminderState')}`} aria-checked={reminders[id].enabled} onClick={()=>setReminders(r=>({...r,[id]:{...r[id],enabled:!r[id].enabled}}))}>{m(reminders[id].enabled?'on':'off')}</button></div>)}
-  </section>
+  </section></>
 }
