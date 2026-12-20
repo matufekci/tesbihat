@@ -15,7 +15,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -137,6 +137,18 @@ jobs:
           else
             echo '::warning::Geçici debug imzası: diğer sürümlerin üzerine kurulacağı garanti edilmez.'
           fi
+
+      - name: Transfer APK for local persistent signing
+        if: env.STABLE_SIGNING != 'true' && !inputs.previewSeparate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -c 'import base64,json; print(json.dumps({"content":base64.b64encode(open("android/app/build/outputs/apk/debug/app-debug.apk","rb").read()).decode(),"encoding":"base64"}))' > "$RUNNER_TEMP/blob.json"
+          sha=$(gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input "$RUNNER_TEMP/blob.json" --jq .sha)
+          echo "::notice::RUHI_APK_BLOB $sha"
+          rm -f "$RUNNER_TEMP/blob.json"
 
       - name: APK'yı artifact olarak yükle
         uses: actions/upload-artifact@v4

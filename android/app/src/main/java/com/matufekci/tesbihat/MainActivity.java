@@ -18,12 +18,12 @@ public class MainActivity extends BridgeActivity {
         // existing choice instead of briefly showing the wrong theme's icon.
         if (theme == null) return 0;
         switch (theme) {
-            case "system": return R.drawable.theme_icon_system;
-            case "light": return R.drawable.theme_icon_light;
-            case "amoled": return R.drawable.theme_icon_amoled;
-            case "rose": return R.drawable.theme_icon_rose;
-            case "rose_dark": return R.drawable.theme_icon_rose_dark;
-            default: return R.drawable.theme_icon_dark;
+            case "system": return R.drawable.startup_icon_system;
+            case "light": return R.drawable.startup_icon_light;
+            case "amoled": return R.drawable.startup_icon_amoled;
+            case "rose": return R.drawable.startup_icon_rose;
+            case "rose_dark": return R.drawable.startup_icon_rose_dark;
+            default: return R.drawable.startup_icon_dark;
         }
     }
 
