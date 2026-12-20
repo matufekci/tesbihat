@@ -918,3 +918,25 @@ test('theme selection updates the visible icon and sends launcher selections to 
   await expect.poll(()=>page.evaluate(()=>window.iconThemes.at(-1))).toBe('system')
   await expect.poll(()=>page.evaluate(()=>document.querySelector('link[rel="icon"]').href)).toContain(original)
 })
+
+test('each theme keeps its background glow and primary action in its own palette', async ({page})=>{
+  await page.goto('./')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  const cases=[['Koyu','dark','#303a2c'],['Açık','light','#d6d2c1'],['AMOLED','amoled','transparent'],['Gül Kurusu','rose','#e0c3c6'],['Koyu Gül Kurusu','rose-dark','#4a2735']]
+  for(const [label,skin,glow] of cases){
+    await page.getByRole('button',{name:label,exact:true}).click()
+    await expect(page.locator('.nx')).toHaveAttribute('data-skin',skin)
+    expect(await page.locator('.nx').evaluate(el=>window.getComputedStyle(el).getPropertyValue('--glow').trim())).toBe(glow)
+    await page.getByRole('button',{name:/Geri/}).first().click()
+    const primary=page.getByRole('button',{name:'Tesbihata Başla'})
+    const contrast=await primary.evaluate(el=>{
+      const style=window.getComputedStyle(el)
+      const rgb=s=>s.match(/\d+/g).slice(0,3).map(Number).map(n=>{n/=255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4})
+      const luminance=c=>.2126*c[0]+.7152*c[1]+.0722*c[2]
+      const a=luminance(rgb(style.color)),b=luminance(rgb(style.backgroundColor))
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+    })
+    expect(contrast).toBeGreaterThanOrEqual(4.5)
+    await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  }
+})

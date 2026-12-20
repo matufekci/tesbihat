@@ -17,13 +17,15 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/tesbihat_splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/tesbihat_launch_mark</item>
+        <item name="windowSplashScreenBackground">@android:color/black</item>
+        <!-- Android's system splash precedes app code; keep it neutral so it
+             cannot show a stale theme. The brief loading view uses the saved icon. -->
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
-        <item name="android:windowBackground">@color/tesbihat_splash_background</item>
-        <item name="android:background">@color/tesbihat_splash_background</item>
-        <item name="android:statusBarColor">@color/tesbihat_splash_background</item>
-        <item name="android:navigationBarColor">@color/tesbihat_splash_background</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:background">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>

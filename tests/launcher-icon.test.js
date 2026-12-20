@@ -29,3 +29,23 @@ test('launcher choices are available while the main activity remains explicitly 
   assert.ok(existsSync('android/app/src/main/res/drawable-night-nodpi/theme_icon_system.png'))
   assert.ok(existsSync('android/app/src/main/res/mipmap-night-anydpi-v26/theme_icon_system.xml'))
 })
+
+test('Android defers launcher changes until the activity is stopped and uses a themed loading icon', () => {
+  const native=readFileSync('android/app/src/main/java/com/matufekci/tesbihat/LauncherIconPlugin.java','utf8')
+  const setter=native.slice(native.indexOf('void setTheme('),native.indexOf('protected synchronized void handleOnStart'))
+  assert.match(setter,/putString\(PENDING, selected\)/)
+  assert.match(setter,/if \(stopped\) applyPending\(\)/)
+  assert.doesNotMatch(setter,/setComponentEnabledSetting/)
+  assert.match(native,/handleOnStop\(\)\s*\{\s*stopped = true;\s*applyPending\(\)/)
+  const activity=readFileSync('android/app/src/main/java/com/matufekci/tesbihat/MainActivity.java','utf8')
+  for(const icon of ['system','light','amoled','rose','rose_dark','dark'])assert.match(activity,new RegExp(`R\\.drawable\\.theme_icon_${icon}`))
+  assert.match(activity,/postVisualStateCallback/)
+  assert.match(activity,/postDelayed\(this::removeThemeStartup, 4000\)/)
+})
+
+test('reminder tap uses the currently enabled launcher for normal and preview builds', () => {
+  const scheduler=readFileSync('android/app/src/main/java/com/matufekci/tesbihat/NextReminderScheduler.java','utf8')
+  assert.match(scheduler,/getLaunchIntentForPackage\(context\.getPackageName\(\)\)/)
+  assert.match(scheduler,/if \(open == null\) open = new Intent\(context, PreviewActivity\.class\)/)
+  assert.match(scheduler,/FLAG_ACTIVITY_SINGLE_TOP \| Intent.FLAG_ACTIVITY_CLEAR_TOP/)
+})

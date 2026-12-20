@@ -212,7 +212,11 @@ public final class NextReminderScheduler {
         try {
             JSONArray bodies = new JSONArray(p.getString("bodies", "[]"));
             if (bodies.length() != COUNT) return;
-            Intent open = new Intent(context, PreviewActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            // Open the currently active launcher entry for the main or isolated preview package.
+            // This preserves the selected theme and uses the correct activity on both builds.
+            Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+            if (open == null) open = new Intent(context, PreviewActivity.class);
+            open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent content = PendingIntent.getActivity(context, index, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.ic_reminder)

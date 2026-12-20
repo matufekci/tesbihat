@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="tesbihat_splash_background">#06180F</color>
+    <color name="theme_start_dark">#10130F</color>
+    <color name="theme_start_light">#E9E5D8</color>
+    <color name="theme_start_amoled">#000000</color>
+    <color name="theme_start_rose">#F0E1DE</color>
+    <color name="theme_start_rose_dark">#1B1016</color>
+    <color name="theme_start_system">#E9E5D8</color>
 </resources>
