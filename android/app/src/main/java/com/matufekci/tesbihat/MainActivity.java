@@ -14,6 +14,9 @@ public class MainActivity extends BridgeActivity {
     private View themeStartup;
 
     private int startupIcon(String theme) {
+        // On upgrade from older versions, wait for the web layer to persist the
+        // existing choice instead of briefly showing the wrong theme's icon.
+        if (theme == null) return 0;
         switch (theme) {
             case "system": return R.drawable.theme_icon_system;
             case "light": return R.drawable.theme_icon_light;
@@ -25,6 +28,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     private int startupBackground(String theme) {
+        if (theme == null) return R.color.theme_start_amoled;
         switch (theme) {
             case "system": return R.color.theme_start_system;
             case "light": return R.color.theme_start_light;
@@ -52,12 +56,15 @@ public class MainActivity extends BridgeActivity {
             FrameLayout root = findViewById(android.R.id.content);
             FrameLayout loading = new FrameLayout(this);
             loading.setBackgroundColor(background);
-            ImageView mark = new ImageView(this);
-            mark.setImageResource(startupIcon(selected));
-            mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int size = Math.round(120 * getResources().getDisplayMetrics().density);
-            FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(size, size, Gravity.CENTER);
-            loading.addView(mark, imageParams);
+            int icon = startupIcon(selected);
+            if (icon != 0) {
+                ImageView mark = new ImageView(this);
+                mark.setImageResource(icon);
+                mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                int size = Math.round(120 * getResources().getDisplayMetrics().density);
+                FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(size, size, Gravity.CENTER);
+                loading.addView(mark, imageParams);
+            }
             root.addView(loading, new FrameLayout.LayoutParams(-1, -1));
             themeStartup = loading;
             // Never trap the user behind a loading view if the web layer fails.

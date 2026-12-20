@@ -18,7 +18,7 @@ public class LauncherIconPlugin extends Plugin {
     private boolean stopped = false;
 
     static String savedTheme(Context context) {
-        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(DESIRED, "dark");
+        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(DESIRED, null);
     }
 
     private ComponentName component(String icon) {
