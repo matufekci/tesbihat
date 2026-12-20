@@ -30,3 +30,7 @@ playwright-report/
 *.keystore
 *.p12
 *.pfx
+
+# User-private Android signing backups; never commit.
+signing-backup/
+/.arena/
