@@ -9,21 +9,16 @@ on:
         description: "Build an independently installable preview"
         type: boolean
         default: false
-      initializeSigning:
-        description: "One-time signing key initialization"
-        type: boolean
-        default: false
       stableSigning:
         description: "Use the persistent signing key (required for upgrade-compatible APKs)"
         type: boolean
         default: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
-    if: ${{ !inputs.initializeSigning }}
     name: Android APK derle
     runs-on: ubuntu-latest
     env:
@@ -154,66 +149,3 @@ jobs:
         if: always()
         shell: bash
         run: rm -f "$RUNNER_TEMP/ruhi-debug.keystore"
-
-  initialize-signing:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.initializeSigning && github.ref == 'refs/heads/arena/956bc0c6-tesbihat' }}
-    name: Create and safely transfer the new signing key
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - run: npm ci
-      - run: npm test
-      - run: npm run lint
-      - run: npm run build
-      - run: npx cap sync android
-      - name: Generate, sign, verify and transfer encrypted backup
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          secret_dir="$RUNNER_TEMP/ruhi-new-signing"
-          mkdir -m 700 "$secret_dir"
-          trap 'rm -rf "$secret_dir"' EXIT
-          export RUHI_KEYSTORE_PATH="$secret_dir/ruhi.keystore"
-          export RUHI_KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
-          export RUHI_KEY_PASSWORD="$RUHI_KEYSTORE_PASSWORD"
-          export RUHI_KEY_ALIAS='ruhi'
-          echo "::add-mask::$RUHI_KEYSTORE_PASSWORD"
-          keytool -genkeypair -noprompt -keystore "$RUHI_KEYSTORE_PATH" \
-            -storetype PKCS12 -storepass:env RUHI_KEYSTORE_PASSWORD -keypass:env RUHI_KEY_PASSWORD \
-            -alias "$RUHI_KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
-            -dname 'CN=Ruhi Tesbihat, O=Ruhi Tesbihat'
-          chmod +x android/gradlew
-          (cd android && ./gradlew testDebugUnitTest assembleDebug -PstableSigning --no-daemon)
-          apk=android/app/build/outputs/apk/debug/app-debug.apk
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          test -n "$apksigner"
-          "$apksigner" verify --verbose --print-certs "$apk" > "$secret_dir/signature.txt"
-          apk_cert=$(sed -nE 's/^(Signer #[0-9]+|V[0-9]+ Signer): certificate SHA-256 digest: //p' "$secret_dir/signature.txt" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
-          key_cert=$(keytool -exportcert -keystore "$RUHI_KEYSTORE_PATH" -storepass:env RUHI_KEYSTORE_PASSWORD -alias "$RUHI_KEY_ALIAS" | sha256sum | cut -d' ' -f1 | tr '[:lower:]' '[:upper:]')
-          [[ -n "$apk_cert" && "$apk_cert" == "$key_cert" ]]
-          printf '%s\n' "$RUHI_KEYSTORE_PASSWORD" > "$secret_dir/keystore-password.txt"
-          printf '%s\n' "$RUHI_KEY_ALIAS" > "$secret_dir/alias.txt"
-          printf '%s\n' "$key_cert" > "$secret_dir/certificate-sha256.txt"
-          sha256sum "$apk" | cut -d' ' -f1 > "$secret_dir/apk-sha256.txt"
-          tar -C "$secret_dir" -czf "$secret_dir/backup.tar.gz" ruhi.keystore keystore-password.txt alias.txt certificate-sha256.txt apk-sha256.txt
-          openssl cms -encrypt -aes-256-cbc -binary -in "$secret_dir/backup.tar.gz" \
-            -out "$secret_dir/backup.cms" -outform DER .github/signing-transfer-cert.pem
-          for kind in backup apk; do
-            input="$secret_dir/backup.cms"
-            if [[ "$kind" == apk ]]; then input="$apk"; fi
-            INPUT="$input" python3 -c 'import base64,json,os; print(json.dumps({"content":base64.b64encode(open(os.environ["INPUT"],"rb").read()).decode(),"encoding":"base64"}))' > "$secret_dir/blob.json"
-            sha=$(gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input "$secret_dir/blob.json" --jq .sha)
-            echo "::notice::RUHI_INITIAL_${kind^^}_BLOB $sha"
-          done
-          echo "::notice::RUHI_INITIAL_CERT_SHA256 $key_cert"
