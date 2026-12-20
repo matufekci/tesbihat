@@ -27,4 +27,5 @@ test('launcher choices are available while the main activity remains explicitly 
   assert.match(manifest,/android:name="\.MainActivity"/)
   assert.match(manifest,/android:name="\.LauncherIcon_dark"[\s\S]*?android:enabled="\$\{mainActivityEnabled\}"/)
   assert.ok(existsSync('android/app/src/main/res/drawable-night-nodpi/theme_icon_system.png'))
+  assert.ok(existsSync('android/app/src/main/res/mipmap-night-anydpi-v26/theme_icon_system.xml'))
 })
