@@ -51,7 +51,7 @@ export default function SetupGuide({t,m,lang,setLang,theme,setTheme,setGps,setCi
       {denied && <div role="status"><p>{t(native?'permissionSettingsHint':'permissionSettingsHintWeb')}</p>{native && <button type="button" className="nx-times-action" onClick={openSettings}>{t('openDeviceSettings')}</button>}</div>}
       {settingsError && <p role="status">{t('healthUnavailable')}</p>}
     </section>}
-    {step===2 && <section><h3>{t('onboardThemeTitle')}</h3><div className="nx-options">{THEMES.map(id=><button key={id} aria-pressed={theme===id} onClick={()=>setTheme(id)}>{t(themeKey[id])}</button>)}</div></section>}
+    {step===2 && <section><h3>{t('onboardThemeTitle')}</h3>{native && window.Capacitor?.Plugins?.LauncherIcon && <p className="nx-note">{m('launcherIconDeferred')}</p>}<div className="nx-options">{THEMES.map(id=><button key={id} aria-pressed={theme===id} onClick={()=>setTheme(id)}>{t(themeKey[id])}</button>)}</div></section>}
     <div className="nx-setup-nav">{step>0 && <button type="button" className="nx-times-action" onClick={()=>setStep(step-1)}>{t('back')}</button>}<button type="button" className="nx-primary" onClick={()=>{if(step===2)onClose();else{setStep(step+1);if(step===0 && autoRequest)requestInitialPermissions()}}}>{step===2?t('continueBtn'):t('onboardNext')}</button></div>
   </dialog>
 }

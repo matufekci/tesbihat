@@ -940,3 +940,16 @@ test('each theme keeps its background glow and primary action in its own palette
     await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
   }
 })
+
+test('native setup explains when the launcher icon changes', async ({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={}
+    window.Capacitor={Plugins:{LauncherIcon:{setTheme:async()=>{}}}}
+  })
+  await page.goto('./')
+  await page.getByRole('button',{name:'İlk kullanım rehberi'}).click()
+  const dialog=page.getByRole('dialog')
+  await dialog.getByRole('button',{name:'Devam et'}).click()
+  await dialog.getByRole('button',{name:'Devam et'}).click()
+  await expect(dialog).toContainText('Ana ekran simgesi uygulamadan ayrıldığınızda güncellenir')
+})
