@@ -1027,3 +1027,31 @@ test('right-to-left reading keeps font controls and numeric progress in logical 
   await expect(page.locator('.nx-read-page .nx-page-head > span')).toHaveAttribute('dir','ltr')
   await expect(page.locator('.nx-number > span')).toHaveAttribute('dir','ltr')
 })
+
+
+test('touch highlights are transparent throughout the app while keyboard focus stays visible', async ({page})=>{
+  await page.setViewportSize({width:320,height:700})
+  await page.goto('./')
+  const highlight=el=>el.evaluate(node=>window.getComputedStyle(node).getPropertyValue('-webkit-tap-highlight-color'))
+  const start=page.getByRole('button',{name:'Tesbihata Başla'})
+  expect(await highlight(start)).toBe('rgba(0, 0, 0, 0)')
+  expect(await highlight(page.locator('.nx-brand'))).toBe('rgba(0, 0, 0, 0)')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.nx-brand')).toBeFocused()
+  expect(await page.locator('.nx-brand').evaluate(node=>window.getComputedStyle(node).outlineStyle)).not.toBe('none')
+  await page.getByRole('button',{name:'Ayarlar',exact:true}).click()
+  expect(await highlight(page.locator('.nx-quick-settings summary'))).toBe('rgba(0, 0, 0, 0)')
+  await page.getByRole('button',{name:'Vakit ve konum özeti'}).click()
+  expect(await highlight(page.locator('#nx-city'))).toBe('rgba(0, 0, 0, 0)')
+  for(const theme of ['Koyu','Açık','AMOLED','Gül Kurusu','Koyu Gül Kurusu','Sistem']){
+    const button=page.getByRole('button',{name:theme,exact:true})
+    await button.click()
+    expect(await highlight(button)).toBe('rgba(0, 0, 0, 0)')
+  }
+  await page.getByRole('button',{name:/Geri/}).first().click()
+  await start.click()
+  expect(await highlight(page.locator('.nx-beads'))).toBe('rgba(0, 0, 0, 0)')
+  expect(await highlight(page.getByRole('button',{name:'Adım Listesi'}))).toBe('rgba(0, 0, 0, 0)')
+  await page.getByRole('button',{name:'Adım Listesi'}).click()
+  expect(await highlight(page.getByRole('dialog').getByRole('button',{name:'Kapat'}))).toBe('rgba(0, 0, 0, 0)')
+})
