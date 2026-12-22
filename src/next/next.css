@@ -111,3 +111,37 @@
   .nx-home-verse{margin-top:16px;padding:14px 12px}
 }
 @media(prefers-reduced-motion:reduce){.nx-hero,.nx-settings-page:not([hidden]),.nx-read-page,.nx-complete,.nx-read-scroll .nx-paper{animation:none}}
+
+/* Settings: grouped preferences first, followed by location and reminders. */
+.nx-settings-page .nx-settings{margin:0 0 14px;padding:clamp(20px,4vw,32px)}
+.nx-settings .nx-setting-group{padding:22px 0;border-top:1px solid var(--line)}
+.nx-settings .nx-setting-group:first-child{padding-top:0;border-top:0}
+.nx-settings .nx-setting-group:last-child{padding-bottom:0}
+.nx-settings .nx-setting-group h2{font:22px/1.3 Georgia,serif;margin:0 0 14px}
+.nx-settings .nx-setting-group .nx-note{margin:0 0 14px;max-width:55ch}
+.nx-settings .nx-setting-toggle{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.nx-settings .nx-setting-toggle > div{min-width:0}
+.nx-settings .nx-setting-toggle h2{margin:0 0 5px}
+.nx-settings .nx-setting-toggle .nx-note{margin:0}
+.nx-settings .nx-setting-toggle .nx-vibration{flex:none;min-width:72px}
+.nx-settings .nx-setup-open{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:12px 14px;font-weight:700}
+.nx-settings .nx-setup-open span{font-size:18px;color:var(--panel-muted)}
+.nx-settings-page .nx-times,.nx-settings-page .nx-reminders{margin:0 0 14px}
+.nx-settings-page .nx-times-toggle{gap:16px}
+.nx-quick-settings > summary{list-style:none}
+.nx-quick-settings > summary::-webkit-details-marker{display:none}
+.nx-quick-settings > summary::after{content:'+';font-size:18px;font-weight:400}
+.nx-quick-settings[open] > summary::after{content:'−'}
+.nx-settings-page .nx-reminders{padding:clamp(20px,4vw,32px)}
+.nx-settings-page .nx-reminders h2{margin:0 0 14px}
+.nx-settings-page .nx-reminders details{margin:16px 0}
+.nx-settings-page .nx-reminders summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700}
+.nx-settings-page .nx-reminders summary::before{content:'+';font-size:18px;font-weight:400}
+.nx-settings-page .nx-reminders details[open] > summary::before{content:'−'}
+/* A single back action and title replace the duplicate global header here. */
+.nx[data-screen='settings'] > .nx-top{display:none}
+.nx-settings-page{padding-top:8px}
+.nx-settings-page .nx-page-head h1{font-size:clamp(24px,7.5vw,32px)}
+.nx-settings-page .nx-page-head .nx-link{white-space:nowrap}
+.nx-settings-page .nx-reminders summary{list-style:none}
+.nx-settings-page .nx-reminders summary::-webkit-details-marker{display:none}
