@@ -1092,3 +1092,21 @@ test('settings groups remain usable and preserve their values in every theme', a
   await expect(sound).toHaveAttribute('aria-checked',soundBefore==='true'?'false':'true')
   await expect(vibration).toHaveAttribute('aria-checked',vibrationBefore==='true'?'false':'true')
 })
+
+test('beads retain a live interactive scene with a separate gesture hint in every theme', async ({page})=>{
+  test.setTimeout(120000)
+  await page.setViewportSize({width:320,height:640})
+  for(const theme of ['dark','light','amoled','rose','rose-dark','system']){
+    await page.goto('./')
+    await page.evaluate(theme=>window.localStorage.setItem('ruhi.next.preview.v1',JSON.stringify({theme,cityId:'',autoPrayer:false,setupComplete:true})),theme)
+    await page.reload()
+    await page.getByRole('button',{name:'Tesbihata Başla'}).click()
+    const beads=page.locator('.nx-beads'), canvas=beads.locator('canvas')
+    await expect(canvas).toHaveAttribute('data-scene','ready',{timeout:20000})
+    const canvasBox=await canvas.boundingBox(), hintBox=await beads.locator('span').boundingBox()
+    expect(canvasBox.x+canvasBox.width).toBeLessThanOrEqual(hintBox.x+2)
+    await beads.click()
+    await expect(page.locator('.nx-number b')).toHaveText('1')
+    await expect.poll(()=>canvas.getAttribute('data-motion-phase')).toBe('1.0000')
+  }
+})

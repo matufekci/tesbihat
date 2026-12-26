@@ -1,3 +1,5 @@
+import { resinMaps } from './bead-texture.js'
+
 // A local, procedural studio environment supplies realistic soft reflections.
 function studioTexture(THREE) {
   const image = document.createElement('canvas'); image.width = 1024; image.height = 512
@@ -9,29 +11,18 @@ function studioTexture(THREE) {
   }
   const texture = new THREE.CanvasTexture(image); texture.mapping = THREE.EquirectangularReflectionMapping; texture.colorSpace = THREE.SRGBColorSpace; return texture
 }
-// Seeded procedural maps keep both materials distinct without external images.
-function materialTexture(THREE, kind, variant) {
-  const image = document.createElement('canvas'); image.width = 256; image.height = 256
-  const context = image.getContext('2d'); const data = context.createImageData(256, 256)
-  let seed = (kind === 'amber' ? 7919 : 9973) + variant * 917
-  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
-    const p = (y * 256 + x) * 4
-    const grain = random() - .5
-    if (kind === 'amber') {
-      const cloud = Math.sin(x * .047 + Math.sin(y * .042 + variant) * 1.8 + variant * 1.7) * Math.sin(y * .052 + x * .018 + variant)
-      const depth = Math.max(0, Math.min(1, .52 + cloud * .23 + grain * .09))
-      data.data[p] = 85 + depth * 104; data.data[p + 1] = 38 + depth * 67; data.data[p + 2] = 13 + depth * 29
-    } else {
-      const wave = Math.sin(y * .24 + Math.sin(x * .028 + variant) * 3 + variant) * .5 + Math.sin(y * .64 + x * .025 + variant) * .17
-      const depth = Math.max(0, Math.min(1, .45 + wave * .22 + grain * .12))
-      data.data[p] = 34 + depth * 53; data.data[p + 1] = 24 + depth * 33; data.data[p + 2] = 17 + depth * 21
-    }
-    data.data[p + 3] = 255
+// Color and fine surface maps are shared by all beads of each variant.
+function makeResinTextures(THREE, variant) {
+  const { color, surface } = resinMaps(256, variant)
+  const make = (pixels, colorMap) => {
+    const image = document.createElement('canvas'); image.width = 256; image.height = 256
+    const context = image.getContext('2d'), data = context.createImageData(256, 256)
+    data.data.set(pixels); context.putImageData(data, 0, 0)
+    const texture = new THREE.CanvasTexture(image)
+    if (colorMap) texture.colorSpace = THREE.SRGBColorSpace
+    return texture
   }
-  context.putImageData(data, 0, 0)
-  const texture = new THREE.CanvasTexture(image); texture.colorSpace = THREE.SRGBColorSpace
-  return texture
+  return { color:make(color, true), surface:make(surface, false) }
 }
 // A soft contact shadow behind each bead gives separation from the background.
 function makeShadowTexture(THREE) {
@@ -42,15 +33,14 @@ function makeShadowTexture(THREE) {
   return new THREE.CanvasTexture(image)
 }
 function makeMaterials(THREE) {
-  const make = (kind, variant) => new THREE.MeshPhysicalMaterial({
-    map:materialTexture(THREE,kind,variant), color:0xffffff, metalness:kind==='amber'?.03:.01,
-    roughness:kind==='amber'?.24:.44, clearcoat:kind==='amber'?1:.5,
-    clearcoatRoughness:kind==='amber'?.12:.3, envMapIntensity:kind==='amber'?1.5:1.15
+  return Array.from({length:3}, (_, variant) => {
+    const maps = makeResinTextures(THREE, variant)
+    return new THREE.MeshPhysicalMaterial({
+      map:maps.color, roughnessMap:maps.surface, bumpMap:maps.surface, bumpScale:.012,
+      color:0xffffff, metalness:.01, roughness:.62,
+      clearcoat:.65, clearcoatRoughness:.23, envMapIntensity:1.05
+    })
   })
-  return {
-    amber:Array.from({length:3},(_,i)=>make('amber',i)),
-    wood:Array.from({length:3},(_,i)=>make('wood',i))
-  }
 }
 
 // A revolved profile leaves a real passage for the thread rather than hiding it in a sphere.
@@ -65,21 +55,22 @@ export function createBeadScene(THREE, canvas, initialCount) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.2
+  renderer.toneMappingExposure = 1.05
   const scene = new THREE.Scene()
   const environment = studioTexture(THREE)
   scene.environment = environment
-  const camera = new THREE.PerspectiveCamera(33, 1, .1, 50)
+  const camera = new THREE.OrthographicCamera(-6, 6, 2, -2, .1, 50)
   camera.position.z = 12
-  scene.add(new THREE.AmbientLight(0xffe0b9, 1.35))
-  for (const [color, intensity, position] of [[0xffe3c0,3.1,[-3,6,8]],[0xdf9450,1.8,[4,-2,4]],[0xffcc85,2.3,[2,3,-5]]]) {
+  scene.add(new THREE.AmbientLight(0xffe0b9, 1.05))
+  for (const [color, intensity, position] of [[0xffe3c0,2.5,[-3,6,8]],[0xe9ad6a,1.25,[4,-2,4]],[0xffcc85,1.6,[2,3,-5]]]) {
     const light = new THREE.DirectionalLight(color, intensity)
     light.position.set(...position); scene.add(light)
   }
   const strand = new THREE.Group(); scene.add(strand)
   const materials = makeMaterials(THREE)
+  const curveHeight = x => -.025*x*x+.24
   const points = []
-  for (let x=-6; x<=6; x+=.25) points.push(new THREE.Vector3(x,-.075*x*x+.18,0))
+  for (let x=-7; x<=7; x+=.25) points.push(new THREE.Vector3(x,curveHeight(x),0))
   const threadGeometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),100,.04,8,false)
   const threadMaterial = new THREE.MeshStandardMaterial({color:0x94734a,roughness:.8})
   strand.add(new THREE.Mesh(threadGeometry,threadMaterial))
@@ -89,7 +80,7 @@ export function createBeadScene(THREE, canvas, initialCount) {
   const shadowGeometry = new THREE.PlaneGeometry(1.28,1.1)
   const beads=[]
   for(let i=-6;i<=6;i++) {
-    const mesh=new THREE.Mesh(geometry,materials.amber[((i%3)+3)%3])
+    const mesh=new THREE.Mesh(geometry,materials[((i%3)+3)%3])
     const shadow=new THREE.Mesh(shadowGeometry,shadowMaterial)
     strand.add(shadow,mesh);beads.push({mesh,shadow,index:i})
   }
@@ -112,9 +103,13 @@ export function createBeadScene(THREE, canvas, initialCount) {
     canvas.dataset.motionPhase=phase.toFixed(4)
     const whole=Math.floor(phase), offset=phase-whole
     beads.forEach(({mesh,shadow,index})=>{
-      const x=(index-offset)*.91, pull=Math.sin(Math.PI*offset), y=-.075*x*x+.18-.16*pull*Math.exp(-x*x/9), slope=-.15*x
-      mesh.material=materials.amber[(((index+whole)%3)+3)%3]
-      mesh.position.set(x,y,0);mesh.rotation.set(0,phase*.7+index*.19,Math.PI/2+Math.atan(slope))
+      const x=(index-offset)*.91, pull=Math.sin(Math.PI*offset), y=curveHeight(x)-.08*pull*Math.exp(-x*x/9), slope=-.05*x
+      mesh.material=materials[(((index+whole)%3)+3)%3]
+      mesh.position.set(x,y,0)
+      // Rotate about the bead’s own threaded axis, keeping its bore aligned with the cord.
+      mesh.rotation.set(0,0,Math.PI/2+Math.atan(slope));mesh.rotateY(phase*.7+index*.19)
+      const variation=index+whole, radial=1+.025*Math.sin(variation*1.71), axial=1+.035*Math.cos(variation*1.27)
+      mesh.scale.set(radial,axial,radial)
       shadow.position.set(x+.10,y-.13,-.55);shadow.rotation.z=Math.atan(slope)
     })
     renderer.render(scene,camera)
@@ -123,7 +118,10 @@ export function createBeadScene(THREE, canvas, initialCount) {
   function resize(){
     const width=canvas.clientWidth, height=canvas.clientHeight
     if(!width || !height)return
-    renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();invalidate()
+    renderer.setSize(width,height,false)
+    const aspect=width/height, viewWidth=Math.max(10.8, aspect*1.85), viewHeight=viewWidth/aspect
+    camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=viewHeight/2;camera.bottom=-viewHeight/2
+    camera.updateProjectionMatrix();invalidate()
   }
   const observer=typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
   observer?.observe(canvas)
@@ -147,7 +145,7 @@ export function createBeadScene(THREE, canvas, initialCount) {
       observer?.disconnect();window.removeEventListener('resize',resize)
       document.removeEventListener('visibilitychange',invalidate);reduced.removeEventListener?.('change',invalidate)
       geometry.dispose();threadGeometry.dispose();threadMaterial.dispose();shadowGeometry.dispose();shadowMaterial.dispose();shadowTexture.dispose();environment.dispose()
-      for(const variants of Object.values(materials)) for(const material of variants){material.map.dispose();material.dispose()}
+      for(const material of materials){material.map.dispose();material.roughnessMap.dispose();material.dispose()}
       renderer.dispose()
     }
   }

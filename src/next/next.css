@@ -145,3 +145,8 @@
 .nx-settings-page .nx-page-head .nx-link{white-space:nowrap}
 .nx-settings-page .nx-reminders summary{list-style:none}
 .nx-settings-page .nx-reminders summary::-webkit-details-marker{display:none}
+
+/* Give the bead strand its own space beside the gesture hint. */
+.nx-beads canvas{inset-inline-end:auto;width:calc(100% - 48px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+/* A quiet, static paper grain: no filter, animation or extra rendering loop. */
+.nx-paper{background-image:url('./assets/paper-grain.png');background-repeat:repeat}
